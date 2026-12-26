@@ -2,10 +2,10 @@
   "area": "release",
   "name": "Click during a run of the release exe",
   "files": ["PoeRedux.Tests/ReleaseWindowTests.cs"],
-  "status": "unverified",
+  "status": "passing",
   "priority": "next",
   "source": "The open notes of one-window, cancel-apply, read-only-file-guard and all-on-safe",
   "spec": "docs/product/parts/04-around-the-game-file.md",
   "verify": "The job release-exe on GitHub for UC-6 to UC-10. Then faults on purpose, which it must catch.",
-  "evidence": "Partial. 2026-12-26, GitHub (Windows): the job release-exe passed at eee37ef, but at e2c1119, on a faster PC, UC-6 and UC-7 failed: the run was over before the click. The clicks are faster and the game is larger since then."
+  "evidence": "2026-12-26, GitHub (Windows, .NET 10.0.16), 85859df: the job release-exe passes three times in a row, 15 tests in 98 to 120 s, 5 of them for UC-6 to UC-10; the click comes 6 s or more before the index is saved. At 20c24a3, five faults on purpose (Cancel without an effect, closing without asking, a second start that stops the run, clear read-only without running again, All on with Black Screen) each made their own test fail. With the first version, e2c1119 failed on a faster PC because the run was over before the click. The tests found that the window reacted up to 2.5 s late during a large Apply (CA-6)."
 }

@@ -7,6 +7,6 @@
   "source": "Gap analysis 2026-12-22, from the code",
   "spec": "docs/product/parts/02-choosing-patches-a-new-league-and-leaving.md",
   "verify": "The cases of AO-1 to AO-5, in the window.",
-  "evidence": "2026-12-22, macOS: AllOnTests pass for AO-1 to AO-5 on the command behind the button. 2026-12-26, GitHub (Windows), eee37ef, release exe on a generated game: \"All on\" clicked in the column Effects leaves Black Screen off, it can be switched on by itself, and \"All off\" switches it off (UC-10).",
+  "evidence": "2026-12-22, macOS: AllOnTests pass for AO-1 to AO-5 on the command behind the button. 2026-12-26, GitHub (Windows), 85859df, release exe on a generated game: \"All on\" clicked in the column Effects leaves Black Screen off, it can be switched on by itself, and \"All off\" switches it off (UC-10).",
   "notes": "\"All on\" no longer turns on Black Screen (`IPatch.Experimental`)."
 }
