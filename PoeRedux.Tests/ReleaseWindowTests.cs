@@ -102,7 +102,7 @@ public sealed class ReleaseWindowTests : ReleaseExe
 
     // How much time was left depends on the PC, so the log of the job tells it also when the test passes.
     private static void TellTimes(string test) => Console.WriteLine(test + ":\n" + string.Join("\n", Said().Split('\n')
-        .Where(l => l.Contains(" stage: ", StringComparison.Ordinal) || l.Contains(" TEMP ", StringComparison.Ordinal) || l.Contains(" stop", StringComparison.Ordinal) || l.Contains(" ended: ", StringComparison.Ordinal))));
+        .Where(l => l.Contains(" stage: ", StringComparison.Ordinal) || l.Contains(" stop", StringComparison.Ordinal) || l.Contains(" ended: ", StringComparison.Ordinal))));
 
     // Cancel does nothing in the first moments, so that a double click on Apply does not stop it.
     private void ClickApply()
@@ -192,9 +192,8 @@ public sealed class ReleaseWindowTests : ReleaseExe
         NoCrash();
     }
 
-    [Theory] // TEMPORARY
-    [InlineData(1000)] [InlineData(1001)] [InlineData(1500)] [InlineData(1501)] [InlineData(2500)] [InlineData(2501)] [InlineData(4000)] [InlineData(4001)]
-    public void Cancel_stops_a_run_and_leaves_the_game(int after) // UC-6
+    [Fact]
+    public void Cancel_stops_a_run_and_leaves_the_game() // UC-6
     {
         Prepare();
         using var game = LongGame();
@@ -202,7 +201,6 @@ public sealed class ReleaseWindowTests : ReleaseExe
         var process = Open();
 
         ClickApply();
-        Thread.Sleep(after - 1000);
         var looked = DateTime.Now;
         Do("click", "Cancel");
         Console.WriteLine($"UC-6: looked for Cancel at {looked:HH:mm:ss.fff}, clicked at {DateTime.Now:HH:mm:ss.fff}");
