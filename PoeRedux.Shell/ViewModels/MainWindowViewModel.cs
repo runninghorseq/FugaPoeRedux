@@ -1813,6 +1813,28 @@ public partial class MainWindowViewModel : ObservableObject
     {
         BeginRun(stoppable);
         using var asked = Stopping.Register(() => log.Line("asked to stop")); // how long it took from here is in the log
+        // TEMPORARY: how late the window is during a run, and how much of that is garbage collection.
+        using var beatEnd = new CancellationTokenSource();
+        var beatStop = beatEnd.Token;
+        using var beatCancel = new BeatEnd(beatEnd);
+        if (System.Environment.GetEnvironmentVariable("POEREDUX_RELEASE_EXE") is not null)
+            new System.Threading.Thread(() =>
+            {
+                try
+                {
+                    while (!beatStop.IsCancellationRequested)
+                    {
+                        var began = System.Diagnostics.Stopwatch.GetTimestamp();
+                        var (gc, g2) = (GC.GetTotalPauseDuration(), GC.CollectionCount(2));
+                        Avalonia.Threading.Dispatcher.UIThread.Invoke(() => { }, Avalonia.Threading.DispatcherPriority.Input);
+                        var late = System.Diagnostics.Stopwatch.GetElapsedTime(began).TotalMilliseconds;
+                        if (late > 100)
+                            log.Line($"TEMP late {late:0} ms, gc {(GC.GetTotalPauseDuration() - gc).TotalMilliseconds:0} ms, gen2 {GC.CollectionCount(2) - g2}, heap {GC.GetTotalMemory(false) >> 20} MB");
+                        System.Threading.Thread.Sleep(10);
+                    }
+                }
+                catch (Exception) { }
+            }) { IsBackground = true }.Start();
         IsBusy = true;
         AsksForError = false; // its answer is about the files from before this run
         var game = Game;
@@ -1900,6 +1922,8 @@ public partial class MainWindowViewModel : ObservableObject
             EndRun();
         }
     }
+
+    private sealed class BeatEnd(CancellationTokenSource s) : IDisposable { public void Dispose() => s.Cancel(); }
 
     private static RunEnd EndOf(Notice? notice) => notice?.Kind switch
     {
