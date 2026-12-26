@@ -85,8 +85,28 @@ public sealed class ReleaseWindowTests : ReleaseExe
     private static JsonNode? Saved(string name) => JsonNode.Parse(ReadOpen(Settings))!["games"]!["PoE1"]![name];
 
     // The log ends only after the game is closed again.
-    private static void WaitForRun(string action) =>
-        WaitFor(() => LogFiles().Any(f => Path.GetFileName(f).Contains($" {action} ", StringComparison.Ordinal) && ReadOpen(f).TrimEnd().EndsWith("ended: Done", StringComparison.Ordinal)), $"the {action} is done");
+    private static void WaitForRun(string action, string end = "Done") => WaitFor(() => Ended(action, end), $"the {action} ended: {end}");
+
+    private static bool Ended(string action, string end) =>
+        LogFiles().Any(f => Path.GetFileName(f).Contains($" {action} ", StringComparison.Ordinal) && ReadOpen(f).TrimEnd().EndsWith("ended: " + end, StringComparison.Ordinal));
+
+    private static string Particle(int i) => $"metadata/effects/clicked/f{i:00000}.pet";
+
+    /// <summary>A game on which an Apply of Particles takes some seconds, so that there is time to click during it.</summary>
+    private static TestGame LongGame()
+    {
+        var game = new TestGame(Enumerable.Range(0, 60_000).ToDictionary(Particle, i => TestGame.Text($"original {i}")));
+        Save(game, s => s.Selected = ["particles"]);
+        return game;
+    }
+
+    // Cancel does nothing in the first moments, so that a double click on Apply does not stop it.
+    private void ClickApply()
+    {
+        Do("click", "Apply 1 patch");
+        Thread.Sleep(1000);
+        Assert.False(Ended("apply", "Done"), "The run was too short for this test. " + Said());
+    }
 
     [Fact]
     public void Apply_and_Restore_with_the_mouse() // UC-1
@@ -163,6 +183,107 @@ public sealed class ReleaseWindowTests : ReleaseExe
         Do("wait", "Áp dụng 1 mục");
         Do("click", "English");
         Do("wait", "Apply 1 patch");
+
+        Close(process);
+        NoCrash();
+    }
+
+    [Fact]
+    public void Cancel_stops_a_run_and_leaves_the_game() // UC-6
+    {
+        Prepare();
+        using var game = LongGame();
+        var before = game.Snapshot();
+        var process = Open();
+
+        ClickApply();
+        Do("click", "Cancel");
+        var watch = Stopwatch.StartNew();
+        WaitForRun("apply", "Stopped");
+        Assert.True(watch.Elapsed < TimeSpan.FromSeconds(2), $"It stopped only after {watch.Elapsed}. " + Said());
+
+        Assert.Equal(before, game.Snapshot());
+        Do("wait", "Apply 1 patch"); // it can start again
+        Close(process);
+        NoCrash();
+    }
+
+    [Fact]
+    public void Closing_the_window_during_a_run_asks_and_stops_it() // UC-7
+    {
+        Prepare();
+        using var game = LongGame();
+        var before = game.Snapshot();
+        var process = Open();
+
+        ClickApply();
+        Assert.True(process.CloseMainWindow());
+        Do("click", "Stop and close");
+
+        Assert.True(process.WaitForExit(TimeSpan.FromSeconds(15)), "It did not close. " + Said());
+        Assert.Equal(0, process.ExitCode);
+        Assert.True(Ended("apply", "Stopped"), Said());
+        Assert.Equal(before, game.Snapshot());
+        NoCrash();
+    }
+
+    [Fact]
+    public void A_second_start_does_not_disturb_a_run() // UC-8
+    {
+        Prepare();
+        using var game = LongGame();
+        var process = Open();
+
+        ClickApply();
+        var second = Start();
+        Assert.True(second.WaitForExit(TimeSpan.FromSeconds(20)), "The second one did not end.");
+        Assert.Equal(0, second.ExitCode);
+        Assert.False(Ended("apply", "Done"), "The run was too short for this test. " + Said());
+
+        WaitForRun("apply");
+        foreach (var i in (int[])[0, 30_000, 59_999])
+            Assert.Equal("0", Encoding.Unicode.GetString(game.Read(Particle(i))!).TrimStart('\uFEFF'));
+        Close(process);
+        NoCrash();
+    }
+
+    [Fact]
+    public void A_read_only_game_file_is_cleared_with_one_click() // UC-9
+    {
+        Prepare();
+        using var game = Game();
+        Save(game, s => s.Selected = ["monster-hp"]);
+        File.SetAttributes(game.IndexPath, FileAttributes.ReadOnly);
+        var original = File.ReadAllBytes(game.IndexPath);
+        var process = Open();
+
+        Do("click", "Apply 1 patch");
+        Do("wait", "Clear read-only and retry");
+        Assert.Equal(original, File.ReadAllBytes(game.IndexPath));
+        Do("click", "Clear read-only and retry");
+        WaitForRun("apply");
+
+        Assert.False(File.GetAttributes(game.IndexPath).HasFlag(FileAttributes.ReadOnly));
+        Assert.Contains("\tbase_maximum_life = 1\r\n", Encoding.Unicode.GetString(game.Read(Monster)!));
+        Close(process);
+        NoCrash();
+    }
+
+    [Fact]
+    public void All_on_leaves_Black_Screen_off() // UC-10
+    {
+        Prepare();
+        using var game = Game();
+        Save(game, _ => { });
+        var process = Open();
+        string[] Selected() => [.. (Saved("selected")?.AsArray() ?? []).Select(id => (string)id!).Order(StringComparer.Ordinal)];
+
+        Do("click", "All on: Effects");
+        WaitFor(() => Selected().SequenceEqual(["effects", "loading-screen", "mtx", "particles"]), "all but Black Screen are saved");
+        Do("on", "Use Black Screen");
+        WaitFor(() => Selected().Contains("black-screen"), "Black Screen is saved");
+        Do("click", "All off: Effects");
+        WaitFor(() => Selected().Length == 0, "none is saved");
 
         Close(process);
         NoCrash();

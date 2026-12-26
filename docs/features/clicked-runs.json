@@ -1,0 +1,11 @@
+{
+  "area": "release",
+  "name": "Click during a run of the release exe",
+  "files": ["PoeRedux.Tests/ReleaseWindowTests.cs"],
+  "status": "unverified",
+  "priority": "next",
+  "source": "The open notes of one-window, cancel-apply, read-only-file-guard and all-on-safe",
+  "spec": "docs/product/parts/04-around-the-game-file.md",
+  "verify": "The job release-exe on GitHub for UC-6 to UC-10. Then faults on purpose, which it must catch.",
+  "evidence": null
+}

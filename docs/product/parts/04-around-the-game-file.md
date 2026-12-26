@@ -232,3 +232,18 @@ A new patch with options fails these tests until they know its options.
 - **UC-5** The controls are found by the names that a screen reader reads. A click that finds none fails and lists what is there.
 
 **Limit.** As for `start-release`. A name that is found can still be drawn wrong, so `windows-check.md` stays.
+
+### `clicked-runs`: click while that exe works on a game
+
+**As** the owner, **I want** the release exe disturbed during a run on every push, **so that** the moments in which a game file could be damaged are not tried only by hand.
+
+**The problem.** `clicked-window` clicks before and after a run. Cancel, closing the window and a second start during a run were tried only in tests without the real window, or not at all.
+
+**Rules**
+- **UC-6** Cancel ends an Apply within 2 seconds. The game's files have the same bytes as before, and Apply can be clicked again.
+- **UC-7** Closing the window during an Apply asks. "Stop and close" ends the process and leaves the game's files as they were.
+- **UC-8** A second start during an Apply ends by itself, and the Apply goes on to its end.
+- **UC-9** A read-only game file stops the Apply before anything is written, and one click clears it and applies.
+- **UC-10** "All on" leaves Black Screen off, and "All off" switches it off.
+
+**Limit.** The run is made long with 60,000 small files. A real game takes longer in other stages, so `cancel-apply` stays open for one.
