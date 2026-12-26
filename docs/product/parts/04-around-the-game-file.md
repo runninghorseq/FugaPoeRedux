@@ -246,4 +246,4 @@ A new patch with options fails these tests until they know its options.
 - **UC-9** A read-only game file stops the Apply before anything is written, and one click clears it and applies.
 - **UC-10** "All on" leaves Black Screen off, and "All off" switches it off.
 
-**Limit.** The run is made long with 60,000 small files. A real game takes longer in other stages, so `cancel-apply` stays open for one.
+**Limit.** The run is made long with 150,000 small files. A real game takes longer in other stages, so `cancel-apply` stays open for one.

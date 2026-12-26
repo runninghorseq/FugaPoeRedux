@@ -90,15 +90,19 @@ public sealed class ReleaseWindowTests : ReleaseExe
     private static bool Ended(string action, string end) =>
         LogFiles().Any(f => Path.GetFileName(f).Contains($" {action} ", StringComparison.Ordinal) && ReadOpen(f).TrimEnd().EndsWith("ended: " + end, StringComparison.Ordinal));
 
-    private static string Particle(int i) => $"metadata/effects/clicked/f{i:00000}.pet";
+    private static string Particle(int i) => $"metadata/effects/clicked/f{i:000000}.pet";
 
     /// <summary>A game on which an Apply of Particles takes some seconds, so that there is time to click during it.</summary>
     private static TestGame LongGame()
     {
-        var game = new TestGame(Enumerable.Range(0, 60_000).ToDictionary(Particle, i => TestGame.Text($"original {i}")));
+        var game = new TestGame(Enumerable.Range(0, 150_000).ToDictionary(Particle, i => TestGame.Text($"original {i}")));
         Save(game, s => s.Selected = ["particles"]);
         return game;
     }
+
+    // How much time was left depends on the PC, so the log of the job tells it also when the test passes.
+    private static void TellTimes(string test) => Console.WriteLine(test + ":\n" + string.Join("\n", Said().Split('\n')
+        .Where(l => l.Contains(" stage: ", StringComparison.Ordinal) || l.Contains(" stopped", StringComparison.Ordinal) || l.Contains(" ended: ", StringComparison.Ordinal))));
 
     // Cancel does nothing in the first moments, so that a double click on Apply does not stop it.
     private void ClickApply()
@@ -201,6 +205,7 @@ public sealed class ReleaseWindowTests : ReleaseExe
         var watch = Stopwatch.StartNew();
         WaitForRun("apply", "Stopped");
         Assert.True(watch.Elapsed < TimeSpan.FromSeconds(2), $"It stopped only after {watch.Elapsed}. " + Said());
+        TellTimes("UC-6");
 
         Assert.Equal(before, game.Snapshot());
         Do("wait", "Apply 1 patch"); // it can start again
@@ -223,6 +228,7 @@ public sealed class ReleaseWindowTests : ReleaseExe
         Assert.True(process.WaitForExit(TimeSpan.FromSeconds(15)), "It did not close. " + Said());
         Assert.Equal(0, process.ExitCode);
         Assert.True(Ended("apply", "Stopped"), Said());
+        TellTimes("UC-7");
         Assert.Equal(before, game.Snapshot());
         NoCrash();
     }
@@ -241,7 +247,8 @@ public sealed class ReleaseWindowTests : ReleaseExe
         Assert.False(Ended("apply", "Done"), "The run was too short for this test. " + Said());
 
         WaitForRun("apply");
-        foreach (var i in (int[])[0, 30_000, 59_999])
+        TellTimes("UC-8");
+        foreach (var i in (int[])[0, 75_000, 149_999])
             Assert.Equal("0", Encoding.Unicode.GetString(game.Read(Particle(i))!).TrimStart('\uFEFF'));
         Close(process);
         NoCrash();

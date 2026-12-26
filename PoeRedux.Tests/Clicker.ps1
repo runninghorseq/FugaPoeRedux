@@ -13,9 +13,9 @@ $A = [Windows.Automation.AutomationElement]
 $tree = [Windows.Automation.TreeScope]
 $window = New-Object Windows.Automation.PropertyCondition $A::ProcessIdProperty, $Of
 
-function Controls {
+function Controls($which) {
     foreach ($top in $A::RootElement.FindAll($tree::Children, $window)) {
-        $top.FindAll($tree::Descendants, [Windows.Automation.Condition]::TrueCondition)
+        $top.FindAll($tree::Descendants, $which)
     }
 }
 
@@ -25,10 +25,11 @@ function Pattern($control, $kind) {
 }
 
 # A text can have the name of a button too, so only what can be used in this way counts.
+# Only the controls with the name are asked for: a question about each one in the window takes seconds while the app works.
 function Use($step, $name) {
-    foreach ($control in Controls) {
+    foreach ($control in Controls (New-Object Windows.Automation.PropertyCondition $A::NameProperty, $name)) {
         try {
-            if ($control.Current.Name -ne $name -or -not $control.Current.IsEnabled -or $control.Current.IsOffscreen) { continue }
+            if (-not $control.Current.IsEnabled -or $control.Current.IsOffscreen) { continue }
             if ($step -eq 'wait') { return $true }
             $toggle = Pattern $control ([Windows.Automation.TogglePattern])
             if ($step -in 'on', 'off') {
@@ -52,7 +53,7 @@ while ($null -ne ($line = $in.ReadLine())) {
         $until = [DateTime]::UtcNow.AddSeconds(20)
         while (-not (Use $step $name)) {
             if ([DateTime]::UtcNow -gt $until) {
-                $seen = Controls | ForEach-Object { try { "$($_.Current.Name) [$($_.Current.ControlType.ProgrammaticName), on: $($_.Current.IsEnabled), hidden: $($_.Current.IsOffscreen)]" } catch { } }
+                $seen = Controls ([Windows.Automation.Condition]::TrueCondition) | ForEach-Object { try { "$($_.Current.Name) [$($_.Current.ControlType.ProgrammaticName), on: $($_.Current.IsEnabled), hidden: $($_.Current.IsOffscreen)]" } catch { } }
                 $answer = "FAIL cannot $step '$name'. There are: " + (($seen | Select-Object -Unique) -join '; ')
                 break
             }
