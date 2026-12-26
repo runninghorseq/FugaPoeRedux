@@ -102,7 +102,7 @@ public sealed class ReleaseWindowTests : ReleaseExe
 
     // How much time was left depends on the PC, so the log of the job tells it also when the test passes.
     private static void TellTimes(string test) => Console.WriteLine(test + ":\n" + string.Join("\n", Said().Split('\n')
-        .Where(l => l.Contains(" stage: ", StringComparison.Ordinal) || l.Contains(" stopped", StringComparison.Ordinal) || l.Contains(" ended: ", StringComparison.Ordinal))));
+        .Where(l => l.Contains(" stage: ", StringComparison.Ordinal) || l.Contains(" stop", StringComparison.Ordinal) || l.Contains(" ended: ", StringComparison.Ordinal))));
 
     // Cancel does nothing in the first moments, so that a double click on Apply does not stop it.
     private void ClickApply()
@@ -201,7 +201,9 @@ public sealed class ReleaseWindowTests : ReleaseExe
         var process = Open();
 
         ClickApply();
+        var looked = DateTime.Now;
         Do("click", "Cancel");
+        Console.WriteLine($"UC-6: looked for Cancel at {looked:HH:mm:ss.fff}, clicked at {DateTime.Now:HH:mm:ss.fff}");
         var watch = Stopwatch.StartNew();
         WaitForRun("apply", "Stopped");
         Assert.True(watch.Elapsed < TimeSpan.FromSeconds(2), $"It stopped only after {watch.Elapsed}. " + Said());
@@ -222,8 +224,10 @@ public sealed class ReleaseWindowTests : ReleaseExe
         var process = Open();
 
         ClickApply();
+        Console.WriteLine($"UC-7: closes at {DateTime.Now:HH:mm:ss.fff}");
         Assert.True(process.CloseMainWindow());
         Do("click", "Stop and close");
+        Console.WriteLine($"UC-7: clicked at {DateTime.Now:HH:mm:ss.fff}");
 
         Assert.True(process.WaitForExit(TimeSpan.FromSeconds(15)), "It did not close. " + Said());
         Assert.Equal(0, process.ExitCode);

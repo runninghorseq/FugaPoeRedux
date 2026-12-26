@@ -1812,6 +1812,7 @@ public partial class MainWindowViewModel : ObservableObject
     private async Task RunAsync(RunLog log, Func<IProgress<PatchProgress>, Task<Notice>> work, bool stoppable = false, bool keepFound = false)
     {
         BeginRun(stoppable);
+        using var asked = Stopping.Register(() => log.Line("asked to stop")); // how long it took from here is in the log
         IsBusy = true;
         AsksForError = false; // its answer is about the files from before this run
         var game = Game;
