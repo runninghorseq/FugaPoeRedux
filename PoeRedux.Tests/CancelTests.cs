@@ -211,6 +211,34 @@ public class CancelTests
         AssertAll(game, " 1");
     }
 
+    private sealed class Seen : List<PatchProgress>, IProgress<PatchProgress>
+    {
+        public void Report(PatchProgress value) => Add(value);
+    }
+
+    [Fact]
+    public void Progress_does_not_flood_the_window() // CA-6
+    {
+        var seen = new Seen();
+        var progress = new SpacedProgress(seen, TimeSpan.FromHours(1));
+        progress.Report(new(PatchStage.Preparing, 0, 0));
+        foreach (var stage in (PatchStage[])[PatchStage.Patching, PatchStage.Writing])
+            for (var i = 0; i <= 1000; i++)
+                progress.Report(new(stage, i, 1000));
+        progress.Report(new(PatchStage.Saving, 0, 0));
+        Assert.Equal([new(PatchStage.Preparing, 0, 0), new(PatchStage.Patching, 0, 1000), new(PatchStage.Patching, 1000, 1000),
+            new(PatchStage.Writing, 0, 1000), new(PatchStage.Writing, 1000, 1000), new(PatchStage.Saving, 0, 0)], seen);
+
+        seen.Clear();
+        progress = new SpacedProgress(seen, TimeSpan.FromMilliseconds(1));
+        for (var i = 0; i < 3; i++)
+        {
+            progress.Report(new(PatchStage.Writing, i, 1000));
+            Thread.Sleep(50);
+        }
+        Assert.Equal(3, seen.Count);
+    }
+
     [Fact]
     public async Task Closing_stops_the_run_and_waits_for_its_end() // CA-4
     {

@@ -1859,7 +1859,7 @@ public partial class MainWindowViewModel : ObservableObject
         Stage = T("Reading index…");
         ProgressIsIndeterminate = true;
         Progress = 0;
-        var progress = log.Stages(new Progress<PatchProgress>(ShowProgress));
+        var progress = log.Stages(new SpacedProgress(new Progress<PatchProgress>(ShowProgress), TimeSpan.FromMilliseconds(50)));
         try
         {
             await _replacedCheck; // it has the game file open
