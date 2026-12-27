@@ -133,7 +133,7 @@ internal static class Vietnamese
         ["To take patches out, click Restore original."] = "Để gỡ các mục đã vá, hãy bấm Khôi phục gốc.",
         ["There is nothing to restore."] = "Không có gì để khôi phục.",
         ["There is no backup for this game file."] = "Không có bản sao lưu cho tệp game này.",
-        ["PoeRedux must read the game first, because this backup may belong to another install. If it cannot, verify the game files in your launcher."] = "PoeRedux phải đọc game trước, vì bản sao lưu này có thể thuộc về một bản cài khác. Nếu không đọc được, hãy xác minh tệp game trong launcher.",
+        ["PoeRedux must read the game first, because this backup may belong to another install. If it cannot, verify the game files in your launcher."] = "PoeRedux phải đọc game trước, vì bản sao lưu này có thể thuộc về một bản cài khác. Nếu không đọc được, hãy kiểm tra lại tệp game trong launcher.",
         ["Stop the search first. Your choices are kept."] = "Hãy dừng việc tìm trước. Các lựa chọn của bạn vẫn được giữ.",
 
         // The ready sets of patches
