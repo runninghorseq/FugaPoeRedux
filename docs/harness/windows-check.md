@@ -92,6 +92,26 @@ In the display settings of Windows, set the main monitor to 150 percent and the 
 
 At the end of this part, set the scaling back to what it was.
 
+## Part 6: two Windows accounts
+
+Only with a second Windows account on this PC. Without one, write "not looked at", or make a local one in the settings of Windows for this. Both accounts use the **same copy of the game**: copy nothing again.
+
+Both accounts must reach the files, so nothing may be on the desktop or in the documents of one of them. Make a folder such as `D:\PoE check` beside the copy of the game, and put the exe there. Close PoeRedux before you change the account.
+
+**In the second account, PoeRedux may fill in the real game by itself.** Click **Change** and choose the copy before anything else.
+
+| For | Account | Do | You must see |
+|---|---|---|---|
+| `backup-to-go` | First | Click **Restore original** if it is on. Click **All on** in each column, then **Apply**. In the menu **…**, click **Save a copy of the backup…** and save it in `D:\PoE check` | Windows asks where to save, and suggests a name with the game and the date. "Copy saved, with … originals." Write down how long saving took and how large the file is |
+| `patched-elsewhere` | Second | Start the exe, choose the game file in the copy, and switch on a patch | "This game is patched, but its backup is not in this Windows account." **Apply** and **Restore original** are off, and there is a button **Use a copy…** |
+| `backup-to-go` | Second | Click **Use a copy…** and close the dialog without choosing a file. Click it again and choose the copy | The first time nothing changes. The second time: "The backup is here again. Restore original works now". Write down how long it took |
+| `backup-to-go` | Second | Click **Restore original** | "Restored … files", with none damaged or still patched. Write down the number: it must be the number of originals in the copy |
+| `patched-elsewhere` | First | Start the exe and look at the path. Click **Restore original** | Before the click it still says that files are patched: this account does not know yet that the other one restored. After it: "The patches are out of the game" |
+
+If the second account is not allowed to write to the copy of the game, write down what the status bar says. Then click **Restore original** in the first account.
+
+After this part, the first step of "At the end" is done. If you made the second account only for this, you can remove it in the settings of Windows once the game is restored.
+
 ## At the end
 
 1. Look once more that the path is the one of the copy, and click **Restore original**. The status bar must say that the files were restored, and none is damaged or still patched.
@@ -121,6 +141,9 @@ Date:
 5 window-position-remember, main 150 (moved, edge, maximized, minimized):
 5 window-position-remember, unplugged (while open, before opening):
 5 window-position-remember, main 100:
+6 patched-elsewhere (second account, first one at the end):
+6 backup-to-go (save, use, restore):
+6 backup-to-go: originals, size of the file, time to save, time to use:
 Restore at the end:
 ```
 
