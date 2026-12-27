@@ -46,6 +46,30 @@ public sealed class SelfUpdateTests : IDisposable
 
     private static GitHubUpdateChecker.UpdateInfo? Read(string json) => GitHubUpdateChecker.Read(json, "v1.2.4", Owner, Repo);
 
+    // ReleaseWindowTests gives the release exe this server on Windows. Here everybody can see that it answers as GitHub does.
+    [Fact]
+    public async Task The_stand_in_for_GitHub_gives_a_release_that_can_be_installed()
+    {
+        using var github = new FakeGitHub { Tag = "v1.3.0", Program = NewProgram };
+        using var http = new HttpClient(new HttpClientHandler
+        {
+            Proxy = new WebProxy(github.Proxy),
+            ServerCertificateCustomValidationCallback = (_, certificate, _, _) => certificate!.Thumbprint == github.Certificate.Thumbprint,
+        });
+        var json = await http.GetStringAsync($"https://api.github.com/repos/{GitHubUpdateChecker.Owner}/{GitHubUpdateChecker.Repository}/releases/latest", TestContext.Current.CancellationToken);
+        var file = GitHubUpdateChecker.Read(json, "v1.2.4", GitHubUpdateChecker.Owner, GitHubUpdateChecker.Repository)!.File!;
+        var updater = new AppUpdater(_exe, http, _started.Add);
+
+        github.Sent = [.. NewProgram.Reverse()];
+        await Assert.ThrowsAsync<InvalidDataException>(() => updater.DownloadAsync(file, cancel: TestContext.Current.CancellationToken));
+        github.Sent = null;
+        await updater.DownloadAsync(file, cancel: TestContext.Current.CancellationToken);
+        updater.ReplaceAndStart();
+
+        Assert.Equal(NewProgram, File.ReadAllBytes(_exe));
+        Assert.Equal([_exe], _started);
+    }
+
     [Fact]
     public void A_newer_release_is_offered_with_its_file() // SU-1, SU-2
     {

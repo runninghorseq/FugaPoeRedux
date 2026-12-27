@@ -1,6 +1,8 @@
+using PoeRedux.Helpers;
 using PoeRedux.Models;
 using PoeRedux.Services;
 using System.Diagnostics;
+using System.Security.Cryptography.X509Certificates;
 using System.Text;
 using System.Text.Json.Nodes;
 using Xunit;
@@ -45,9 +47,11 @@ public sealed class ReleaseWindowTests : ReleaseExe
         File.Copy(AppSettings.FilePath, Settings);
     }
 
-    private Process Open()
+    private Process Open() => Look(Start());
+
+    /// <summary>Waits for the window of <paramref name="process"/>. The next steps are done in that one.</summary>
+    private Process Look(Process process)
     {
-        var process = Start();
         WaitForWindow(process);
         EndClicker();
         // Windows PowerShell and not pwsh: UI Automation comes with it.
@@ -492,5 +496,137 @@ public sealed class ReleaseWindowTests : ReleaseExe
 
         Close(process);
         NoCrash();
+    }
+
+    /// <summary>The release exe in a folder of its own, where an update can replace it, and a GitHub with a newer release.</summary>
+    private sealed class Updatable : IDisposable
+    {
+        private readonly DirectoryInfo _folder = Directory.CreateTempSubdirectory("poeredux-updated-");
+        private readonly X509Store _trusted = new(StoreName.Root, StoreLocation.LocalMachine); // that of the user asks in a window
+
+        public Updatable()
+        {
+            Path = System.IO.Path.Combine(_folder.FullName, "PoeRedux.exe");
+            Old = File.ReadAllBytes(Exe!);
+            File.WriteAllBytes(Path, Old);
+            GitHub = new FakeGitHub { Tag = "v99.0.1", Program = [.. Old, .. "newer"u8] }; // Windows ignores what is after the end of a program
+            _trusted.Open(OpenFlags.ReadWrite);
+            _trusted.Add(GitHub.Certificate);
+        }
+
+        public string Path { get; }
+        public byte[] Old { get; }
+        public FakeGitHub GitHub { get; }
+
+        // The new program is started by the old one and gets this from it.
+        public ProcessStartInfo Info => new(Path) { Environment = { ["HTTPS_PROXY"] = GitHub.Proxy } };
+
+        public string[] Files => [.. _folder.GetFiles().Select(f => f.Name).Order(StringComparer.Ordinal)];
+
+        public Process? Running(int except = 0)
+        {
+            Process? found = null;
+            foreach (var process in Process.GetProcessesByName("PoeRedux"))
+                if (found is null && process.Id != except && IsOurs(process))
+                    found = process;
+                else
+                    process.Dispose();
+            return found;
+        }
+
+        private bool IsOurs(Process process)
+        {
+            try
+            {
+                _ = process.SafeHandle; // without it, there is no exit code of a process that somebody else started
+                return process.MainModule?.FileName.StartsWith(_folder.FullName, StringComparison.OrdinalIgnoreCase) == true;
+            }
+            catch (Exception e) when (e is System.ComponentModel.Win32Exception or InvalidOperationException) { return false; } // it ends now
+        }
+
+        public void Dispose()
+        {
+            while (Running() is { } left)
+                using (left)
+                {
+                    left.Kill();
+                    left.WaitForExit();
+                }
+            _trusted.Remove(GitHub.Certificate);
+            _trusted.Dispose();
+            GitHub.Dispose();
+            BusyFile.Try(() => _folder.Delete(true), BusyFile.RunPatience); // Windows can hold a program for a moment after its end
+        }
+    }
+
+    // Clicks Update, and then does the first thing with the new program that a player would.
+    private void UpdateAndApply(Updatable app, Process old, TestGame game)
+    {
+        Do("click", "Update 99.0.1");
+        Do("wait", "Not now");
+        Assert.Equal(app.Old, File.ReadAllBytes(app.Path)); // nothing before the answer (SU-4)
+        Do("click", "Update");
+        Assert.True(old.WaitForExit(TimeSpan.FromSeconds(60)), "The old program did not end. " + Said());
+        Assert.Equal(0, old.ExitCode);
+        app.GitHub.Tag = "v99.0.0"; // the new program has the version of the old one, and would ask to update again
+
+        Process? started = null;
+        WaitFor(() => (started ??= app.Running(old.Id)) is not null, "the new program runs");
+        var process = Look(Own(started!));
+        Assert.Equal(app.GitHub.Program, File.ReadAllBytes(app.Path));
+        WaitFor(() => app.Files is ["PoeRedux.exe"], "only the new program is there");
+        Assert.True(Ended("update", "Done"), Said());
+
+        Do("click", "Apply 1 patch"); // the choice from the old program
+        WaitForRun("apply");
+        Assert.Contains("\tbase_maximum_life = 1\r\n", Encoding.Unicode.GetString(game.Read(Monster)!));
+        Close(process);
+        NoCrash();
+    }
+
+    [Fact]
+    public void It_updates_itself_with_one_click() // UC-16
+    {
+        Prepare();
+        using var game = Game();
+        Save(game, _ => { });
+        using var app = new Updatable();
+        var process = Look(Start(app.Info));
+
+        Do("on", "Use Monster Life Bars"); // right before: the update must save it (SU-6)
+        UpdateAndApply(app, process, game);
+    }
+
+    [Theory]
+    [InlineData(false)] // the download is damaged
+    [InlineData(true)] // it is what the release says, but Windows cannot start it
+    public void A_failed_update_leaves_the_program_as_it_was(bool whole) // UC-17
+    {
+        Prepare();
+        using var game = Game();
+        Save(game, s => s.Selected = ["monster-hp"]);
+        using var app = new Updatable();
+        var good = app.GitHub.Program;
+        if (whole)
+            app.GitHub.Program = [.. Enumerable.Repeat((byte)'x', 5000)];
+        else
+            app.GitHub.Sent = [.. good[..^1], (byte)'?'];
+        var process = Look(Start(app.Info));
+
+        Do("click", "Update 99.0.1");
+        Do("click", "Update");
+        WaitForRun("update", "Failed");
+        Assert.Equal(["PoeRedux.exe"], app.Files);
+        Assert.Equal(app.Old, File.ReadAllBytes(app.Path));
+        Assert.False(process.HasExited);
+
+        // The same window can still do it, once the release is right. It asks for the release only at the start and in the menu.
+        (app.GitHub.Program, app.GitHub.Sent) = (good, null);
+        if (whole)
+        {
+            Close(process);
+            process = Look(Start(app.Info));
+        }
+        UpdateAndApply(app, process, game);
     }
 }

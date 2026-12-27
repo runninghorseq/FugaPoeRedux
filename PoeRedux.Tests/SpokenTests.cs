@@ -112,6 +112,14 @@ public sealed class SpokenTests(SpokenTests.Session session)
         }
     });
 
+    [Theory, InlineData(UiMode.Basic), InlineData(UiMode.Advanced)]
+    public Task The_button_for_a_new_version_says_which(UiMode mode) => session.Run((window, vm) => // SP-1
+    {
+        vm.OfferUpdate(new GitHubUpdateChecker.UpdateInfo(true, "v1.3.0", "v1.2.4", null));
+        AssertNamed(window, "update");
+        Assert.Contains("Update 1.3.0", Controls(window).Select(NameOf));
+    }, mode);
+
     [Fact]
     public Task The_setup_can_be_used_without_seeing_it() => session.Run((window, vm) => // SP-1, SP-4
     {
