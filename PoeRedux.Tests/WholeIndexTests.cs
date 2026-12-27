@@ -350,6 +350,112 @@ public sealed class WholeIndexTests : IDisposable
     }
 
     [Fact]
+    public void A_game_moved_before_its_repair_is_repaired() // WI-9
+    {
+        AsArchive = true;
+        var (writes, _, _) = Measure();
+        var repaired = 0;
+        for (var stop = 0; stop < writes; stop++)
+        {
+            using var game = new TestGame(Files());
+            game.Apply(Append("1", A));
+            StopAt(stop);
+            Assert.Throws<CrashException>(() => game.Apply(Append("2", A, C)));
+            HeldStream.BeforeWrite = null;
+            var journal = Journal(game);
+            game.Move();
+
+            var pending = UnfinishedRun.IsPending(game.IndexPath);
+            if (pending)
+            {
+                repaired++;
+                Assert.Equal(InstallState.Unfinished, GameIndex.Check(game.IndexPath, PoeGame.PoE1).State);
+                Assert.True(UnfinishedRun.Repair(game.IndexPath));
+                Assert.False(File.Exists(journal));
+                Assert.Equal(["a2", "b", LongC + "2"], Texts(game));
+                Assert.True(UnfinishedRun.CanReadAll(game.IndexPath, UnfinishedRun.BackupOf(game.IndexPath, PoeGame.PoE1)!));
+                Assert.NotNull(game.Backup); // under the new path from now on
+            }
+            else // the change had not begun, or was finished: the game is whole either way
+            {
+                Assert.Contains(game.ReadText(A), new[] { "a1", "a2" });
+                Assert.True(File.Exists(journal));
+            }
+            game.Apply(Append("3", A));
+            Assert.Equal(["a3", "b", LongC], Texts(game));
+            Assert.False(UnfinishedRun.IsPending(game.IndexPath));
+            game.Restore();
+            Assert.Equal(["a", "b", LongC], Texts(game));
+            Assert.False(UnfinishedRun.IsPending(game.IndexPath));
+        }
+        Assert.True(repaired >= writes - 3, $"{repaired} of {writes}");
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)] // patched as the other was before the run that stopped: every byte of the journal's old ones fits
+    public void The_journal_of_a_moved_game_changes_no_other_install(bool same) // WI-9
+    {
+        AsArchive = true;
+        using var one = new TestGame(Files());
+        using var two = TestGame.Beside(one, Files());
+        one.Apply(Append("1", A));
+        if (same)
+            two.CopyFrom(one);
+        StopAt(2);
+        Assert.Throws<CrashException>(() => one.Apply(Append("2", A, C)));
+        HeldStream.BeforeWrite = null;
+        var journal = Journal(one);
+        one.Move();
+        var before = File.ReadAllBytes(two.IndexPath);
+
+        Assert.False(UnfinishedRun.IsPending(two.IndexPath));
+        Assert.False(UnfinishedRun.Repair(two.IndexPath));
+
+        Assert.Equal(before, File.ReadAllBytes(two.IndexPath));
+        Assert.True(File.Exists(journal));
+        Assert.True(UnfinishedRun.Repair(one.IndexPath));
+        Assert.Equal(["a2", "b", LongC + "2"], Texts(one));
+    }
+
+    [Fact]
+    public void A_copy_does_not_use_up_the_journal_of_a_game_that_is_there() // WI-9
+    {
+        AsArchive = true;
+        using var one = new TestGame(Files());
+        using var two = TestGame.Beside(one, Files());
+        one.Apply(Append("1", A));
+        StopAt(2);
+        Assert.Throws<CrashException>(() => one.Apply(Append("2", A, C)));
+        HeldStream.BeforeWrite = null;
+        two.CopyFrom(one);
+
+        Assert.False(UnfinishedRun.IsPending(two.IndexPath));
+        Assert.True(UnfinishedRun.Repair(one.IndexPath));
+        Assert.Equal(["a2", "b", LongC + "2"], Texts(one));
+    }
+
+    [Fact]
+    public void A_moved_game_updated_since_is_left_alone() // WI-6, WI-9
+    {
+        AsArchive = true;
+        using var game = new TestGame(Files());
+        game.Apply(Append("1", A));
+        StopAt(2);
+        Assert.Throws<CrashException>(() => game.Apply(Append("2", A, C)));
+        HeldStream.BeforeWrite = null;
+        game.Move();
+        File.Delete(game.IndexPath);
+        game.Install(Files("new a"));
+        var updated = File.ReadAllBytes(game.IndexPath);
+
+        Assert.False(UnfinishedRun.Repair(game.IndexPath));
+
+        Assert.Equal(updated, File.ReadAllBytes(game.IndexPath));
+        Assert.Equal(InstallState.Known, GameIndex.Check(game.IndexPath, PoeGame.PoE1).State);
+    }
+
+    [Fact]
     public void A_game_that_cannot_be_read_after_all_is_reported() // WI-5
     {
         using var game = new TestGame(Files());
@@ -360,8 +466,10 @@ public sealed class WholeIndexTests : IDisposable
         Assert.NotNull(game.Backup);
     }
 
-    [Fact]
-    public async Task The_window_offers_one_button_that_repairs() // WI-4, WI-5
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task The_window_offers_one_button_that_repairs(bool moved) // WI-4, WI-5, WI-9
     {
         AsArchive = true;
         using var game = new TestGame(Files());
@@ -369,6 +477,8 @@ public sealed class WholeIndexTests : IDisposable
         StopAt(1);
         Assert.Throws<CrashException>(() => game.Apply(Append("2", A, C)));
         HeldStream.BeforeWrite = null;
+        if (moved)
+            game.Move();
         var folder = Path.GetDirectoryName(BackupStore.BackupDirectory)!;
         (AppSettings.FilePath, RunLog.LogDirectory) = (Path.Combine(folder, "settings.json"), Path.Combine(folder, "Logs"));
         var settings = new AppSettings();

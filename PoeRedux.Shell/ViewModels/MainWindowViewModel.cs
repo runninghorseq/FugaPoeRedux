@@ -1434,7 +1434,7 @@ public partial class MainWindowViewModel : ObservableObject
             var (repaired, readable) = await Task.Run(() =>
             {
                 new Preflight(path, game, restoring: true, log.Line).BeforeOpening();
-                return (UnfinishedRun.Repair(path), BackupStore.Find(game, path) is not { } backup || UnfinishedRun.CanReadAll(path, backup, log.Line));
+                return (UnfinishedRun.Repair(path), UnfinishedRun.BackupOf(path, game, log.Line) is not { } backup || UnfinishedRun.CanReadAll(path, backup, log.Line));
             });
             log.Line($"result: repaired {repaired}, readable {readable}");
             State = InstallState.Known;
