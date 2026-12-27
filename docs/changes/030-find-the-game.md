@@ -1,1 +1,0 @@
-- **Find the game**: Without a game file, PoeRedux looks for the installs of Steam, Epic and the standalone client.

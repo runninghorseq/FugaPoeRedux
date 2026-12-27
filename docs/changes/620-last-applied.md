@@ -1,1 +1,0 @@
-- **Last applied**: The menu "…" says when you last applied patches to this install.

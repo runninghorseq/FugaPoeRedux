@@ -1,1 +1,0 @@
-- **Questions**: The README answers common questions, such as what to do before and after a game update. The menu … at the top right opens them.

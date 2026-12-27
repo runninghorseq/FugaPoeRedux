@@ -1,1 +1,0 @@
-- **Updates**: PoeRedux can install a new version by itself. It shows what is new and asks first, and one version can be hidden. New versions now come from the PoeRedux update server, and from runninghorseq/FugaPoeRedux when it cannot be reached. **Check for a new version** in the menu "…" looks for one without a restart.

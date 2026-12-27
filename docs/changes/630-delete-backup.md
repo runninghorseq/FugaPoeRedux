@@ -1,1 +1,0 @@
-- **Delete backup**: It says how much space it frees.

@@ -1,1 +1,0 @@
-- **New look**: PoeRedux now has the colors and the mark of FunGaming VN. "About PoeRedux…" in the menu names the original by Gineticus and shows its license. The program, your settings and your backups keep their names and places.

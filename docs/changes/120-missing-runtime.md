@@ -1,1 +1,0 @@
-- **Missing runtime**: The app says when Windows lacks the Visual C++ runtime, and links to Microsoft's page.

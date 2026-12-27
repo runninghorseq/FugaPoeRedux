@@ -1,1 +1,0 @@
-- **Which install is patched**: when you choose the game file, an install that is patched already says "Patched with PoeRedux".

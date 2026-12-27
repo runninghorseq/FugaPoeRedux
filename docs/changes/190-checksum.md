@@ -1,1 +1,0 @@
-- **Checksum**: Each release lists the SHA-256 of its exe, and the README says how to check it and what Windows may show.

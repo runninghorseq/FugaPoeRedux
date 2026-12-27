@@ -1,1 +1,0 @@
-- **Start the game**: After an Apply or Restore, "Start PoE 1" or "Start PoE 2" in the status bar starts the game through Steam. Only for installs from Steam.

@@ -1,1 +1,0 @@
-- **Dangerous mods**: The tile of Color Mods says how many of the colored lines are dangerous.

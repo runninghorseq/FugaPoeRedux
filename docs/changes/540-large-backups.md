@@ -1,1 +1,0 @@
-- **Large backups**: Before an Apply that adds more than 1 GB of originals to the backup, PoeRedux says how much and asks. Cancel leaves everything as it was.
