@@ -1,0 +1,1 @@
+- **Restored from another account**: When another Windows account restores the game with a copy of the backup, PoeRedux notices it here too and no longer says that the game is patched.

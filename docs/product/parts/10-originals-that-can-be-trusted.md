@@ -55,6 +55,7 @@ Two gaps, found on 2026-12-23 by running Apply and Restore on generated installs
 - **PE-5** A game whose index was replaced by an update or by verifying has no mark and no files in PoeRedux's bundles. It counts as clean.
 - **PE-6** An install without a mark and without a backup, but with files in PoeRedux's bundles, was patched or restored by an older version. The app cannot tell which, so it asks before the first Apply: "This game may still be patched. If you are not sure, verify the game files first." The default answer is to cancel.
 - **PE-7** The mark is written and changed in the same save of the index as the patches, so that a crash never separates them.
+- **PE-8** If another account restored the game, with a copy of the backup, this account notices it when it looks at the game: the status bar says "Game files untouched", and the backup goes away as after a Restore here. It goes only if the mark says "restored" and every listed file holds its original.
 
 **Accepted when**
 - *Given* a patched game and an empty backup folder, *when* the app opens, *then* PE-4 shows, and Apply changes no file.
@@ -73,6 +74,7 @@ Two gaps, found on 2026-12-23 by running Apply and Restore on generated installs
 - An install that this account patched before gets its mark with the next Apply. Until then, another account is asked as in PE-6.
 - An unpatched game gets no mark when an Apply changes nothing.
 - The status bar shows two lines, because PE-4 was cut off.
+- PE-8 came on 2026-12-27, after `backup-to-go`. The files are read for it, because the mark alone can be wrong: see the limit below. A file that cannot be read keeps the backup.
 
 **Limit.** A version without this feature does not know the mark. If it patches a restored game, the mark still says "restored", and another account is not warned.
 
