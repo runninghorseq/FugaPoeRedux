@@ -260,3 +260,15 @@ A new patch with options fails these tests until they know its options.
 - **UC-13** The shortcut from the menu, opened on the desktop, applies the saved choices and ends with 0.
 
 **Limit.** The games are generated ones with an index file. `leave-clean` stays open for a real install.
+
+### `clicked-crash`: end that exe while it writes
+
+**As** the owner, **I want** the release exe killed during an Apply on every push, **so that** a power cut or the task manager does not cost a player the game.
+
+**The problem.** The crash tests stop the Debug code at many places inside one process. Whether the next start of the release exe finds and repairs what a killed one left was never tried.
+
+**Rules**
+- **UC-14** After a run that stopped half way in a `Content.ggpk`, "Repair the game" finishes it with one click, and Restore puts all originals back.
+- **UC-15** The exe is killed while it writes files, saves the backup list and saves the index. At the next start all files are the old ones or all are the new ones, and Apply and Restore work.
+
+**Limit.** A killed process is not a power cut: what Windows has not written to the drive yet is not lost. The games are generated.
