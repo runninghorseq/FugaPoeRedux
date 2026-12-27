@@ -651,4 +651,31 @@ public sealed class ReleaseWindowTests : ReleaseExe
         }
         UpdateAndApply(app, process, game);
     }
+
+    [Fact]
+    public void Temporary_close_right_after_a_failed_update()
+    {
+        Prepare();
+        using var game = Game();
+        Save(game, s => s.Selected = ["monster-hp"]);
+        var crashes = new List<string>();
+        for (var round = 0; round < 20; round++)
+        {
+            using var app = new Updatable();
+            app.Releases.Program = [.. Enumerable.Repeat((byte)'x', 5000)];
+            var process = Look(Start(app.Info));
+            Do("click", "Update 99.0.1");
+            Do("click", "Update");
+            WaitForRun("update", "Failed");
+            Thread.Sleep(round % 4 * 30);
+            var asked = process.CloseMainWindow();
+            var ended = process.WaitForExit(TimeSpan.FromSeconds(15));
+            Console.WriteLine($"TEMP {round}: asked {asked}, ended {ended}, code {(ended ? process.ExitCode : -1):X8}");
+            if (!ended || process.ExitCode != 0)
+                crashes.Add($"round {round}: " + Said());
+            foreach (var log in LogFiles())
+                File.Delete(log);
+        }
+        Assert.True(crashes.Count == 0, string.Join("\n=====\n", crashes));
+    }
 }
