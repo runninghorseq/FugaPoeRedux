@@ -10,7 +10,10 @@ tag=v0.0.1
 file=$(mktemp)
 trap 'rm -f "$file"' EXIT
 printf 'not a real program' > "$file"
-hash=$(shasum -a 256 "$file" | cut -d' ' -f1)
+# Git Bash on Windows has no shasum, and macOS had no sha256sum for long.
+sha() { if command -v sha256sum > /dev/null; then sha256sum; else shasum -a 256; fi | cut -d' ' -f1; }
+hash=$(sha < "$file")
+[ ${#hash} -eq 64 ] || { echo "FAIL      no SHA-256 of a file" >&2; exit 1; }
 name="PoeRedux-$tag-win-x64.exe"
 failed=0
 
@@ -32,6 +35,9 @@ expect 200 "but not from the admin"            -H "$admin" "$server/v1/releases/
 expect 409 "no publishing without a file"      -X PATCH -H "$admin" -H "$json" --data '{"draft":false}' "$server/v1/releases/$tag"
 expect 422 "a file with a wrong hash is discarded" -X PUT -H "$admin" -H "X-Content-Sha256: $(printf '0%.0s' $(seq 64))" --data-binary "@$file" "$server/v1/releases/$tag/assets/$name"
 expect 201 "upload the file"                   -X PUT -H "$admin" -H "X-Content-Sha256: $hash" --data-binary "@$file" "$server/v1/releases/$tag/assets/$name"
+expect 422 "a wrong one does not replace it"   -X PUT -H "$admin" -H "X-Content-Sha256: $(printf '0%.0s' $(seq 64))" --data-binary "other bytes" "$server/v1/releases/$tag/assets/$name"
+expect 201 "the same file again replaces it"   -X PUT -H "$admin" -H "X-Content-Sha256: $hash" --data-binary "@$file" "$server/v1/releases/$tag/assets/$name"
+expect 422 "and a wrong one still does not"    -X PUT -H "$admin" -H "X-Content-Sha256: $(printf '0%.0s' $(seq 64))" --data-binary "other bytes" "$server/v1/releases/$tag/assets/$name"
 expect 404 "a draft's file is hidden"          "$server/download/$tag/$name"
 expect 200 "publish"                           -X PATCH -H "$admin" -H "$json" --data '{"draft":false}' "$server/v1/releases/$tag"
 expect 409 "a published file cannot change"    -X PUT -H "$admin" --data-binary "@$file" "$server/v1/releases/$tag/assets/$name"
@@ -46,7 +52,7 @@ case "$latest" in
   *"\"digest\": \"sha256:$hash\""*) echo "ok        latest names the hash computed by the server" ;;
   *) echo "FAIL      latest: $latest"; failed=1 ;;
 esac
-got=$(curl -sS "$server/download/$tag/$name" | shasum -a 256 | cut -d' ' -f1)
+got=$(curl -sS "$server/download/$tag/$name" | sha)
 if [ "$got" = "$hash" ]; then echo "ok        the download is the uploaded file"; else echo "FAIL      download hash $got"; failed=1; fi
 
 expect 200 "unpublish"                         -X PATCH -H "$admin" -H "$json" --data '{"draft":true}' "$server/v1/releases/$tag"

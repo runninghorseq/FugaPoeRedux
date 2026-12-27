@@ -1,4 +1,7 @@
+using PoeRedux.Helpers;
 using System.Diagnostics;
+using System.Diagnostics.CodeAnalysis;
+using System.Reflection;
 using System.Security.Cryptography;
 
 namespace PoeRedux.Services;
@@ -20,6 +23,9 @@ public sealed class AppUpdater(string exe, HttpClient http, Action<string>? star
 
     // A server that stops sending must not keep the app waiting for ever.
     private static readonly TimeSpan Silence = TimeSpan.FromSeconds(30);
+
+    // A virus scanner opens a new program right after the download, and Windows does not rename it until that is done.
+    private static readonly TimeSpan Scan = TimeSpan.FromSeconds(10);
 
     private string New => exe + ".new";
     private string Old => exe + ".old";
@@ -81,23 +87,46 @@ public sealed class AppUpdater(string exe, HttpClient http, Action<string>? star
         }
     }
 
-    /// <summary>Puts the downloaded program in the place of this one and starts it. If that fails, this one is back in its place.</summary>
+    /// <summary>
+    /// Puts the downloaded program in the place of this one and starts it. If that fails, this one is back in its place.
+    /// It can wait for a virus scanner, so not on the thread of the window.
+    /// </summary>
     public void ReplaceAndStart()
     {
-        File.Delete(Old);
-        File.Move(exe, Old);
+        LoadAll();
+        BusyFile.Try(() => File.Delete(Old), Scan);
+        BusyFile.Move(exe, Old, overwrite: false, Scan);
         try
         {
-            File.Move(New, exe);
+            BusyFile.Move(New, exe, overwrite: false, Scan);
             (start ?? Start)(exe);
         }
         catch
         {
             TryDelete(exe);
-            File.Move(Old, exe, overwrite: true);
+            BusyFile.Move(Old, exe, overwrite: true, Scan);
             TryDelete(New);
             throw;
         }
+    }
+
+    /// <summary>
+    /// Loads all of .NET and the app that is not used yet. The release is one file, and each part is read from it by its path
+    /// when it is first needed. From the renaming on, another program is there: starting it failed because of that (SU-9).
+    /// </summary>
+    [UnconditionalSuppressMessage("Trimming", "IL2026", Justification = "What was trimmed away is not needed either.")]
+    private static void LoadAll()
+    {
+        var seen = new HashSet<string>(StringComparer.Ordinal);
+        var left = new Stack<Assembly>(AppDomain.CurrentDomain.GetAssemblies().Where(a => !a.IsDynamic));
+        while (left.TryPop(out var assembly))
+            foreach (var name in assembly.GetReferencedAssemblies())
+            {
+                if (!seen.Add(name.FullName))
+                    continue;
+                try { left.Push(Assembly.Load(name)); }
+                catch (Exception e) when (e is IOException or BadImageFormatException) { } // trimmed away
+            }
     }
 
     /// <summary>

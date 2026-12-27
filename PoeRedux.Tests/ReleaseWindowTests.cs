@@ -641,8 +641,10 @@ public sealed class ReleaseWindowTests : ReleaseExe
         Do("click", "Update 99.0.1");
         Do("click", "Update");
         WaitForRun("update", "Failed");
+        Do("wait", "Update 99.0.1"); // it still opens the page of the release, and stays open until that is done
         Assert.Equal(["PoeRedux.exe"], app.Files);
         Assert.Equal(app.Old, File.ReadAllBytes(app.Path));
+        Assert.Contains(whole ? "Win32Exception" : "InvalidDataException", Said()); // and not a part of the old program that is gone (SU-9)
         Assert.False(process.HasExited);
 
         // The same window can still do it, once the release is right. It asks for the release only at the start and in the menu.
@@ -653,5 +655,30 @@ public sealed class ReleaseWindowTests : ReleaseExe
             process = Look(Start(app.Info));
         }
         UpdateAndApply(app, process, game);
+    }
+
+    // The new file has nothing of the old one at the same place, as a real new version. Without SU-9 about every second round
+    // failed for a part of the old program that was gone, and closing the window then crashed.
+    [Fact]
+    public void Nothing_of_the_old_program_is_looked_for_in_the_new_one() // UC-19
+    {
+        Prepare();
+        using var game = Game();
+        Save(game, s => s.Selected = ["monster-hp"]);
+        for (var round = 0; round < 4; round++)
+        {
+            using var app = new Updatable();
+            app.Releases.Program = [.. Enumerable.Repeat((byte)'x', 5000)];
+            var process = Look(Start(app.Info));
+            Do("click", "Update 99.0.1");
+            Do("click", "Update");
+            WaitForRun("update", "Failed");
+            Do("wait", "Update 99.0.1"); // it still opens the page of the release, and stays open until that is done
+            Assert.Contains("Win32Exception", Said());
+            Close(process);
+            NoCrash();
+            foreach (var log in LogFiles())
+                File.Delete(log);
+        }
     }
 }

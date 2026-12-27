@@ -1,0 +1,1 @@
+- **Updates that did not start**: Clicking Update could fail, or close the app with an error, although the download was fine. This no longer happens from this version on. If it happens in 1.2.5, start PoeRedux and try again, or download the new version by hand.

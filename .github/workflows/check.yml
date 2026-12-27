@@ -28,6 +28,19 @@ jobs:
       run: ./init.sh
       shell: bash
 
+  # The server that tells every player's app what to install. On Windows, because release.yml uploads from there.
+  update-server:
+    runs-on: windows-latest
+    timeout-minutes: 10
+
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v4
+
+    - name: Take a release through a copy of the update server
+      run: sh update-server/check.sh
+      shell: bash
+
   # What players get: a release up to the upload, by the script that release.yml uses, and then its exe is started. Debug
   # does not show trimming faults.
   release-exe:

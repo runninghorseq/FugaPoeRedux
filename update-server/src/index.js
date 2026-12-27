@@ -8,7 +8,8 @@
  *
  * In the bucket:
  *   releases/<tag>.json     what a release is: name, notes, draft, prerelease, and its files
- *   assets/<tag>/<name>     the bytes of one file
+ *   assets/<tag>/<id>/<name>  the bytes of one upload; the release says which one is its file (UV-2)
+ *   assets/<tag>/<name>     the same, from before uploads had an id
  *
  * A file's SHA-256 is computed here, from the bytes that reach R2, never taken from the
  * uploader: the app installs a download only if it matches this hash.
@@ -80,7 +81,7 @@ async function route(request, env) {
     checkAsset(name);
     const release = await readVisible(env, tag, admin);
     if (!release.assets[name]) throw fail(404, 'no such file');
-    return download(request, env, tag, name);
+    return download(request, env, keyOf(tag, name, release.assets[name]), name);
   }
 
   // /releases/<tag>: a page for a person, which the app opens when it cannot install.
@@ -157,11 +158,14 @@ function gitHubShape(release, origin) {
   };
 }
 
+/** Where the bytes of a release's file are. */
+const keyOf = (tag, name, asset) => asset.key ?? `assets/${tag}/${name}`;
+
 /** A release as this API shows it. Without an origin, the file URLs are left out (in lists). */
 function view(release, origin) {
   return {
     ...release,
-    assets: Object.entries(release.assets).map(([name, a]) => ({
+    assets: Object.entries(release.assets).map(([name, { key, ...a }]) => ({
       name,
       ...a,
       ...(origin ? { url: `${origin}/download/${release.tag}/${encodeURIComponent(name)}` } : {}),
@@ -169,8 +173,8 @@ function view(release, origin) {
   };
 }
 
-async function download(request, env, tag, name) {
-  const object = await env.RELEASES.get(`assets/${tag}/${name}`);
+async function download(request, env, key, name) {
+  const object = await env.RELEASES.get(key);
   if (!object) throw fail(404, 'no such file');
   const headers = new Headers({
     'Content-Type': 'application/octet-stream',
@@ -235,7 +239,7 @@ async function deleteRelease(env, tag) {
   const release = await readRelease(env, tag);
   if (!release) throw fail(404, 'no such release');
   // R2 refuses a delete of an empty list.
-  const files = Object.keys(release.assets).map((name) => `assets/${tag}/${name}`);
+  const files = Object.entries(release.assets).map(([name, a]) => keyOf(tag, name, a));
   if (files.length) await env.RELEASES.delete(files);
   await env.RELEASES.delete(`releases/${tag}.json`);
   return new Response(null, { status: 204 });
@@ -245,6 +249,7 @@ async function deleteRelease(env, tag) {
  * Stores the body as a file of the release and records its size and SHA-256.
  * The file of a published release never changes under the players: unpublish first.
  * An X-Content-Sha256 header, if sent, must match, or the upload is discarded.
+ * A file that was there before stays until the release names the new one: an upload that fails costs nothing (UV-2).
  */
 async function putAsset(request, env, tag, name, origin) {
   const release = await readRelease(env, tag);
@@ -256,7 +261,7 @@ async function putAsset(request, env, tag, name, origin) {
   if (size > MAX_ASSET) throw fail(413, 'the file is larger than 200 MB');
   if (!request.body) throw fail(400, 'no file in the body');
 
-  const key = `assets/${tag}/${name}`;
+  const key = `assets/${tag}/${crypto.randomUUID()}/${name}`;
   const [toStore, toHash] = request.body.tee();
   const digest = new crypto.DigestStream('SHA-256');
   const hashing = toHash.pipeTo(digest);
@@ -277,9 +282,11 @@ async function putAsset(request, env, tag, name, origin) {
     await env.RELEASES.delete(key);
     throw fail(409, 'the release was deleted or published during the upload');
   }
-  now.assets[name] = { size, sha256, uploaded_at: new Date().toISOString() };
+  const old = now.assets[name];
+  now.assets[name] = { size, sha256, key, uploaded_at: new Date().toISOString() };
   now.updated_at = now.assets[name].uploaded_at;
   await write(env, now);
+  if (old) await env.RELEASES.delete(keyOf(tag, name, old));
   return json(view(now, origin), 201);
 }
 
@@ -287,10 +294,11 @@ async function deleteAsset(env, tag, name, origin) {
   const release = await readRelease(env, tag);
   if (!release || !release.assets[name]) throw fail(404, 'no such file');
   if (!release.draft) throw fail(409, 'the release is published: set draft to true before changing its files');
-  await env.RELEASES.delete(`assets/${tag}/${name}`);
+  const key = keyOf(tag, name, release.assets[name]);
   delete release.assets[name];
   release.updated_at = new Date().toISOString();
   await write(env, release);
+  await env.RELEASES.delete(key);
   return json(view(release, origin));
 }
 

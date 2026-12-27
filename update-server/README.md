@@ -26,7 +26,7 @@ A tag looks like `v1.2.5`. The files of a published release never change: set `d
 
 ## Releasing
 
-`release.yml` creates the draft and uploads the exe when the repository has the secret `POEREDUX_UPDATE_TOKEN`. Then, after checking the draft:
+`release.yml` creates the draft and uploads the exe with `draft.sh` when the repository has the secret `POEREDUX_UPDATE_TOKEN`. Then, after checking the draft:
 
 ```sh
 export POEREDUX_UPDATE_TOKEN=...   # the admin token
@@ -39,10 +39,9 @@ export POEREDUX_UPDATE_TOKEN=...   # the admin token
 ## Changing the server
 
 ```sh
-npx wrangler dev --port 8799      # local, with the token of .dev.vars and a local bucket
-sh smoke.sh http://localhost:8799 # every endpoint once; it leaves nothing behind
+bash check.sh                     # local, with a bucket of its own: smoke.sh, then a release from draft to taken back
 npx wrangler deploy
 sh smoke.sh https://poeredux.fungamingvn.shop "$POEREDUX_UPDATE_TOKEN"
 ```
 
-`smoke.sh` uses the tag `v0.0.1`, which no real release has. The admin token is the secret `ADMIN_TOKEN` (`npx wrangler secret put ADMIN_TOKEN`); whoever has it decides what every player's app installs, so it lives only there and in the repository secret.
+`check.yml` runs `check.sh` on every push, so it must pass before a deploy. `smoke.sh` asks every endpoint once and leaves nothing behind. It uses the tag `v0.0.1`, which no real release has. The admin token is the secret `ADMIN_TOKEN` (`npx wrangler secret put ADMIN_TOKEN`); whoever has it decides what every player's app installs, so it lives only there and in the repository secret.
