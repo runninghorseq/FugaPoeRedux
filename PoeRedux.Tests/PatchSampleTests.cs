@@ -196,6 +196,12 @@ public sealed class PatchSampleTests
             end
             """));
 
+    // The byte order mark is in front of the first line, and is no white space.
+    [Fact]
+    public void The_loading_screen_hides_an_element_in_the_first_line() =>
+        Assert.Equal("begin Image picture\r\n\tvisible = false;\r\n\tmouse_enabled = false;\r\nend\r\n",
+            Patched(new LoadingScreen(), "metadata/ui/loadingstate/loading.ui", "begin Image picture\r\nend\r\n"));
+
     // ---- .ao
 
     private const string Object = """
@@ -328,6 +334,17 @@ public sealed class PatchSampleTests
 
         Assert.Matches("\\t\\t# \"<rgb\\([0-9, ]+\\)>\\{\\{Damage\\}\\}\"\\r\\n", text);
         Assert.DoesNotContain("enchanted", text);
+    }
+
+    [Fact]
+    public void Color_Mods_find_a_line_that_the_file_starts_with()
+    {
+        using var game = new TestGame(new Dictionary<string, byte[]> { [Stats] = Utf16("description\r\n\t1 monster_damage\r\n\t1\r\n\t\t# \"Damage\"\r\n") });
+
+        var patch = Coloring(true);
+        game.Apply(patch);
+
+        Assert.True(patch.Search!.Found("monster_damage"));
     }
 
     // ---- .hlsl
