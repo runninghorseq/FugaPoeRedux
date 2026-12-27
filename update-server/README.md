@@ -19,7 +19,8 @@ Reading is open to everyone and shows only published releases. Everything else n
 | `PUT /v1/releases/<tag>/assets/<name>` | Stores the body as a file of a draft. The server computes its SHA-256; an `X-Content-Sha256` header, if sent, must match. At most 200 MB. |
 | `DELETE /v1/releases/<tag>/assets/<name>` | Removes a file from a draft. |
 | `GET /download/<tag>/<name>` | The file. |
-| `GET /releases/<tag>` | A page for a person, with the files, their SHA-256 and the notes. The app opens it when it cannot install. |
+| `GET /images/<name>.png` | A picture of the app from `public/images`, for the page below. They are deployed with the Worker; `PICTURES` in `src/index.js` lists them. |
+| `GET /releases/<tag>` | A page for a person, with the files, their SHA-256, pictures of the app and the notes. The app opens it when it cannot install. |
 
 A tag looks like `v1.2.5`. The files of a published release never change: set `draft` to `true` first, which also hides the release from the app.
 

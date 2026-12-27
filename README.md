@@ -1,8 +1,13 @@
 # PoeRedux
 
-![Window](Images/window.png)
+![PoeRedux in Advanced, with Color Mods open](Images/window.png)
 
 PoeRedux edits the files of Path of Exile and Path of Exile 2 to change what the game shows: map mod colors, camera zoom, the minimap and minimap icons, and weather, light, effects and other visual noise. It keeps the original of every file it changes, and **Restore original** puts them back.
+
+| | |
+|---|---|
+| ![Basic](Images/basic.png) **Basic**: the most used patches on four cards | ![Camera](Images/camera.png) **Camera**: the starting zoom |
+| ![Unique Items](Images/unique-items.png) **Unique Items**: an icon for the drops you choose | ![Effects](Images/effects.png) **Effects**: what stays visible |
 
 ## Patches
 

@@ -40,6 +40,9 @@ expect 200 "publish"                           -X PATCH -H "$admin" -H "$json" -
 expect 409 "a published file cannot change"    -X PUT -H "$admin" --data-binary "@$file" "$server/v1/releases/$tag/assets/$name"
 expect 200 "players see it"                    "$server/v1/releases/$tag"
 expect 200 "and its page"                      "$server/releases/$tag"
+for picture in $(curl -sS "$server/releases/$tag" | grep -o 'src="/images/[^"]*"' | cut -d'"' -f2); do
+  expect 200 "with $picture"                   "$server$picture"
+done
 
 latest=$(curl -sS "$server/v1/releases/latest")
 case "$latest" in
