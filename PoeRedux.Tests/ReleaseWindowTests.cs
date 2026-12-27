@@ -17,6 +17,7 @@ public sealed class ReleaseWindowTests : ReleaseExe
 
     public override void Dispose()
     {
+        (TestGame.AsArchive, HeldStream.BeforeWrite) = (false, null);
         EndClicker();
         base.Dispose();
     }
@@ -93,9 +94,9 @@ public sealed class ReleaseWindowTests : ReleaseExe
     private static string Particle(int i) => $"metadata/effects/clicked/f{i:000000}.pet";
 
     /// <summary>A game on which an Apply of Particles takes some seconds, so that there is time to click during it.</summary>
-    private static TestGame LongGame()
+    private static TestGame LongGame(int files = 150_000)
     {
-        var game = new TestGame(Enumerable.Range(0, 150_000).ToDictionary(Particle, i => TestGame.Text($"original {i}")));
+        var game = new TestGame(Enumerable.Range(0, files).ToDictionary(Particle, i => TestGame.Text($"original {i}")));
         Save(game, s => s.Selected = ["particles"]);
         return game;
     }
@@ -402,5 +403,94 @@ public sealed class ReleaseWindowTests : ReleaseExe
             NoCrash();
         }
         finally { File.Delete(link); }
+    }
+
+    private static string Backups => Path.Combine(AppFolder.Real, "Backups");
+
+    // The one that says that a run on a Content.ggpk did not finish.
+    private static bool HasJournal() => Directory.Exists(Backups) && Directory.GetFiles(Backups, "unfinished-*.bin").Length > 0;
+
+    [Fact]
+    public void A_half_written_archive_is_repaired_with_one_click() // UC-14
+    {
+        Prepare();
+        TestGame.AsArchive = true;
+        // Enough files that the run changes several pages of the archive.
+        var files = Enumerable.Range(0, 1500).ToDictionary(i => $"metadata/more/{i}.ot", i => TestGame.Text($"{i}"));
+        files.Add(Monster, TestGame.Text("original"));
+        using var game = new TestGame(files);
+        Save(game, _ => { });
+        // The same code as in the exe, stopped between two writes: a kill from outside does not hit that moment each time.
+        HeldStream.BeforeWrite = i => { if (i == 1) throw new IOException("Stopped on purpose."); };
+        Assert.Throws<IOException>(() => game.Apply(TextPatch.Append(" patched", Monster)));
+        HeldStream.BeforeWrite = null;
+        Directory.CreateDirectory(Backups);
+        foreach (var file in Directory.GetFiles(BackupStore.BackupDirectory))
+            File.Copy(file, Path.Combine(Backups, Path.GetFileName(file)));
+        Assert.True(HasJournal());
+
+        var process = Open();
+        Do("click", "Repair the game");
+        WaitForRun("repair");
+        Assert.False(HasJournal());
+        Assert.Equal("original patched", game.ReadText(Monster));
+        Do("click", "Restore original");
+        WaitForRun("restore");
+        Assert.All(GameIndex.ReadFiles(game.IndexPath, [.. files.Keys]), f => Assert.Equal(files[f.Key], f.Value));
+
+        Close(process);
+        NoCrash();
+    }
+
+    [Theory]
+    [InlineData(false, "writing")]
+    [InlineData(false, "saving the index")]
+    [InlineData(true, "saving the backup list")]
+    [InlineData(true, "saving the index")]
+    public void A_killed_Apply_costs_no_file(bool archive, string stage) // UC-15
+    {
+        Prepare();
+        TestGame.AsArchive = archive;
+        const int count = 50_000;
+        using var game = LongGame(count);
+        // Every file takes seconds, so only the look right after the kill is at all of them.
+        byte[][] Read(int step) => [.. GameIndex.ReadFiles(game.IndexPath, [.. Enumerable.Range(0, count / step).Select(i => Particle(i * step))]).Values.Select(bytes => bytes!)];
+        byte[][] Original(int step) => [.. Enumerable.Range(0, count / step).Select(i => TestGame.Text($"original {i * step}"))];
+        bool IsPatched(byte[] bytes) => Encoding.Unicode.GetString(bytes).TrimStart('\uFEFF') == "0";
+
+        var process = Open();
+        Do("click", "Apply 1 patch");
+        while (!LogFiles().Any(f => ReadOpen(f).Contains(" stage: " + stage, StringComparison.Ordinal)))
+            Assert.False(process.HasExited, Said()); // without a pause, because the stage can be short
+        process.Kill();
+        process.WaitForExit();
+        Assert.False(Ended("apply", "Done"), "The run was over before the kill. " + Said());
+
+        var unfinished = HasJournal();
+        Console.WriteLine($"UC-15: killed at \"{stage}\", archive: {archive}, to repair: {unfinished}");
+        process = Open();
+        if (unfinished)
+        {
+            Do("click", "Repair the game");
+            WaitForRun("repair");
+        }
+        else
+            Do("wait", "Apply 1 patch"); // it has looked at the game
+        Assert.False(HasJournal());
+        var after = Read(1);
+        var patched = after.Count(IsPatched);
+        Assert.True(patched is 0 or count, $"{patched} of {count} files are patched.");
+        if (patched == 0)
+            Assert.Equal(Original(1), after);
+
+        Do("click", "Apply 1 patch");
+        WaitForRun("apply");
+        Assert.All(Read(10), bytes => Assert.True(IsPatched(bytes)));
+        Do("click", "Restore original");
+        WaitForRun("restore");
+        Assert.Equal(Original(10), Read(10));
+
+        Close(process);
+        NoCrash();
     }
 }

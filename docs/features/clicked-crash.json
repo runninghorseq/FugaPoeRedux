@@ -1,0 +1,13 @@
+{
+  "area": "release",
+  "name": "End the release exe while it writes",
+  "files": [
+    "PoeRedux.Tests/ReleaseWindowTests.cs"
+  ],
+  "status": "unverified",
+  "priority": "next",
+  "source": "The open note of whole-index: end the process while the index is saved",
+  "spec": "docs/product/parts/04-around-the-game-file.md",
+  "verify": "The job release-exe on GitHub for UC-14 and UC-15. Then faults on purpose, which it must catch.",
+  "evidence": null
+}
