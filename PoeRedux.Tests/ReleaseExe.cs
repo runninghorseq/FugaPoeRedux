@@ -48,9 +48,17 @@ public abstract class ReleaseExe : IDisposable
             Directory.Delete(AppFolder.Real, true);
     }
 
-    protected Process Start(params string[] arguments)
+    protected Process Start(params string[] arguments) => Start(new ProcessStartInfo(Exe!, arguments));
+
+    protected Process Start(ProcessStartInfo info)
     {
-        var process = Process.Start(new ProcessStartInfo(Exe!, arguments) { UseShellExecute = false })!;
+        info.UseShellExecute = false;
+        return Own(Process.Start(info)!);
+    }
+
+    /// <summary>Ends <paramref name="process"/> with the test, if it still runs then.</summary>
+    protected Process Own(Process process)
+    {
         _started.Add(process);
         return process;
     }
