@@ -597,6 +597,24 @@ public sealed class ReleaseWindowTests : ReleaseExe
         UpdateAndApply(app, process, game);
     }
 
+    // In the test above the old program is gone before the new one asks for it, so there this fault does not show.
+    [Fact]
+    public void The_new_program_waits_for_the_old_one() // UC-18
+    {
+        Prepare();
+        using var game = Game();
+        Save(game, _ => { });
+        var old = Open();
+
+        var process = Start(AppUpdater.UpdatedArgument);
+        Assert.False(process.WaitForExit(TimeSpan.FromSeconds(6)), "The new program did not wait. " + Said()); // a second start gives up after 3
+        Assert.False(old.HasExited);
+        Close(old);
+
+        Close(Look(process));
+        NoCrash();
+    }
+
     [Theory]
     [InlineData(false)] // the download is damaged
     [InlineData(true)] // it is what the release says, but Windows cannot start it
