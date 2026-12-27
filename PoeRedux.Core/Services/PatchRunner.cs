@@ -11,6 +11,8 @@ public enum PatchStage
     Preparing,
     Patching,
     Writing,
+    /// <summary>The backup list is saved. From here on the run cannot be stopped.</summary>
+    Listing,
     Saving,
 }
 
@@ -285,6 +287,7 @@ public static class PatchRunner
             // Until the archive has its name, nothing but new bundles and temporary files was written.
             if (session.Commit(stop))
                 store.AddArchive(session.ArchivePath);
+            progress?.Report(new(PatchStage.Listing, 0, 0));
             foreach (var item in work)
                 // In a damaged game a file that looks replaced may not be, so its original is kept too.
                 if (unknown.Count == 0 || !item.Stale)

@@ -234,6 +234,7 @@ internal static class Vietnamese
         ["Finding files…"] = "Đang tìm tệp…",
         ["Checking {0:N0}/{1:N0}"] = "Đang kiểm tra {0:N0}/{1:N0}",
         ["Writing {0:N0}/{1:N0}"] = "Đang ghi {0:N0}/{1:N0}",
+        ["Saving the backup list…"] = "Đang lưu danh sách của bản sao lưu…",
         ["Saving index…"] = "Đang lưu chỉ mục…",
         ["Checking the backup…"] = "Đang kiểm tra bản sao lưu…",
         ["Backup {0:N0}/{1:N0}"] = "Bản sao lưu {0:N0}/{1:N0}",

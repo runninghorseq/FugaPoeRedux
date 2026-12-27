@@ -132,12 +132,14 @@ public class CancelTests
         AssertAll(game, "");
     }
 
-    [Fact]
-    public void While_the_index_is_saved_it_goes_on_to_the_end() // CA-3
+    [Theory]
+    [InlineData(PatchStage.Listing)]
+    [InlineData(PatchStage.Saving)]
+    public void While_the_index_is_saved_it_goes_on_to_the_end(PatchStage stage) // CA-3
     {
         using var game = new TestGame(Files());
         using var stop = new CancellationTokenSource();
-        var result = Apply(game, new Marks(" 1"), new At(PatchStage.Saving, 0, stop.Cancel), stop.Token);
+        var result = Apply(game, new Marks(" 1"), new At(stage, 0, stop.Cancel), stop.Token);
         Assert.Equal(Count, result.FilesWritten);
         AssertAll(game, " 1");
     }
@@ -196,6 +198,37 @@ public class CancelTests
         Assert.Equal(before, game.Snapshot());
 
         await window.ApplyCommand.ExecuteAsync(null); // the 300th file was in the first run
+        AssertAll(game, " 1");
+    }
+
+    [Fact]
+    public void It_says_that_it_is_too_late_before_it_saves_the_list() // CA-3
+    {
+        using var game = new TestGame(Files());
+        string[] Lists() => [.. Directory.GetFiles(BackupStore.BackupDirectory, "*.json*").Select(f => BackupStore.Hash(File.ReadAllBytes(f)))];
+        Apply(game, new Marks(" 1"), null, TestContext.Current.CancellationToken);
+        var (before, seen) = (Lists(), Array.Empty<string>());
+        Assert.NotEmpty(before);
+        Apply(game, new Marks(" 2"), new At(PatchStage.Listing, 0, () => seen = Lists()), TestContext.Current.CancellationToken);
+        Assert.Equal(before, seen);
+        Assert.NotEqual(before, Lists());
+    }
+
+    [Fact]
+    public async Task Cancel_is_off_while_the_backup_list_is_saved() // CA-3
+    {
+        using var game = new TestGame(Files());
+        var window = await Open(game, () => new Marks(" 1"));
+        var could = new TaskCompletionSource<bool>();
+        window.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName == nameof(window.Stage) && window.Stage == "Saving the backup list…")
+                could.TrySetResult(window.CanCancel);
+        };
+        var run = Task.CompletedTask;
+        await OneAtATime.Do(() => run = window.ApplyCommand.ExecuteAsync(null));
+        await run;
+        Assert.False(await could.Task.WaitAsync(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken));
         AssertAll(game, " 1");
     }
 

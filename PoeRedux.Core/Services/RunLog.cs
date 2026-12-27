@@ -249,6 +249,7 @@ public sealed partial class RunLog : IDisposable
                     PatchStage.Preparing => "looking for the files to change",
                     PatchStage.Patching => $"checking {value.Total} files",
                     PatchStage.Writing => $"writing {value.Total} files",
+                    PatchStage.Listing => "saving the backup list",
                     _ => "saving the index",
                 });
             next.Report(value);

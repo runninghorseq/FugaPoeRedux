@@ -134,7 +134,7 @@
 **Rules**
 - **CA-1** While files are checked or written, the Apply button becomes Cancel.
 - **CA-2** Cancel leaves the game exactly as it was before the run. The code already does this when a run fails before the index is saved.
-- **CA-3** While the index is saved, Cancel is off: stopping there could damage it.
+- **CA-3** While the backup list and then the index are saved, Cancel is off: stopping there could damage them. It never says "Stopping…" for a run that goes on.
 - **CA-4** Closing the window during a run asks "Stop and close?" Where CA-3 applies, it says to wait instead.
 - **CA-5** The result says "Stopped. No game file was changed."
 - **CA-6** The window shows progress at most 20 times a second, so that a click on Cancel does not wait behind the reports of a large game.

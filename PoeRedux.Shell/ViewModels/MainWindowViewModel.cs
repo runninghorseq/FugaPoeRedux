@@ -1935,6 +1935,7 @@ public partial class MainWindowViewModel : ObservableObject
         {
             PatchStage.Patching => T($"Checking {p.Done:N0}/{p.Total:N0}"),
             PatchStage.Writing => T($"Writing {p.Done:N0}/{p.Total:N0}"),
+            PatchStage.Listing => T("Saving the backup list…"),
             PatchStage.Saving => T("Saving index…"),
             _ => T("Finding files…"),
         };
