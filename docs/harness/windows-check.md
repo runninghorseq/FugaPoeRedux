@@ -33,6 +33,9 @@ Click **Advanced** at the top, choose the preset **Balanced**, and switch on Eff
 | `see-progress` | Open the window | The flashing stops. The result has the same number of files as Try |
 | `apply-restore` | Click **Apply** again | 0 files changed |
 | `apply-restore` | Switch one patch off and click **Apply** | The result names files that were restored |
+| `patch-filter` | Switch one patch on and another one off. Click **Not applied yet: 2** above the patches | The button came with the first switch. Only these two patches show, and **All on** or **All off** cannot be clicked in a column that has hidden patches |
+| `patch-filter` | Switch one of them back. Then click **Not applied yet: 1** | The patch stays in view until you click. Then only the other one shows |
+| `patch-filter` | Click **Apply** while the filter is still on | The number on **Apply** counts the hidden patches too. At the end all patches show again, and **Not applied yet** is gone |
 | `backup-check` | In the menu **…**, click **Check the backup**, then **Stop**. Click it again and let it end | Stop answers at once. The second time, all originals are good. Write down how long it took |
 
 ## Part 3: stopping
@@ -69,6 +72,26 @@ $held | ForEach-Object { $_.Close() }
 
 With a `Content.ggpk` the error comes before you can minimize the window: write "not looked at".
 
+## Part 5: two monitors
+
+Only with a second monitor. Without one, write "not looked at". This part needs no Apply.
+
+In the display settings of Windows, set the main monitor to 150 percent and the other one to 100. Write down what they were. Start PoeRedux again after each change of the scaling.
+
+"Close and open" means: wait two seconds, close PoeRedux and start it again. "The same place" also means the same size, and that the whole title bar can be reached.
+
+| For | Do | You must see |
+|---|---|---|
+| `window-position-remember` | Move the window to the other monitor, close and open. Do the same on the main one | It opens in the same place on the same monitor |
+| `window-position-remember` | Move it close to the edge between the two monitors, close and open. Try both sides | The same place, neither larger nor smaller |
+| `window-position-remember` | Maximize it on the other monitor, close and open. Then click the button that makes it smaller again | It opens maximized on that monitor, and gets its earlier size back there |
+| `window-position-remember` | Minimize it, and close it with a right click on its button on the taskbar. Open it | It opens in the place it had before, not minimized |
+| `window-position-remember` | Move it to the other monitor, close and open. Unplug that monitor while PoeRedux is open and move nothing. Close it, plug the monitor in and open | It opens on the other monitor again |
+| `window-position-remember` | Close it there, unplug the monitor and open | It opens in the middle of the main monitor, and fits on it |
+| `window-position-remember` | Set the main monitor to 100 percent and the other one to 150. Do the first three lines again | The same as before |
+
+At the end of this part, set the scaling back to what it was.
+
 ## At the end
 
 1. Look once more that the path is the one of the copy, and click **Restore original**. The status bar must say that the files were restored, and none is damaged or still patched.
@@ -89,11 +112,15 @@ Date:
 2 try-first:
 2 see-progress (fills, flashes, stops):
 2 apply-restore (0 files, one patch off):
+2 patch-filter (two patches, one back, Apply):
 2 backup-check, and how long:
 3 cancel-apply (Cancel, close):
 3 one-window:
 4 read-only-file-guard:
 4 see-progress (red):
+5 window-position-remember, main 150 (moved, edge, maximized, minimized):
+5 window-position-remember, unplugged (while open, before opening):
+5 window-position-remember, main 100:
 Restore at the end:
 ```
 
