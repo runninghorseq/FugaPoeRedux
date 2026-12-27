@@ -66,26 +66,44 @@ public static partial class GitHubUpdateChecker
     }
 
     /// <summary>
-    /// Checks if a newer version is available on GitHub
+    /// The update server of the project, which keeps its releases in Cloudflare R2. Its /v1/releases/latest answers in the
+    /// shape of GitHub's, and it computes the SHA-256 of each file itself. The source is in update-server/.
+    /// </summary>
+    public const string UpdateServer = "https://poeredux.fungamingvn.shop";
+
+    /// <summary>
+    /// Asks the update server for the newest release, and GitHub when the server cannot be reached or gives no answer
+    /// that can be read. Null when neither can.
     /// </summary>
     /// <param name="owner">GitHub repository owner</param>
     /// <param name="repo">GitHub repository name</param>
-    /// <returns>UpdateInfo with details about available update</returns>
-    public static async Task<UpdateInfo?> CheckForUpdatesAsync(string owner, string repo)
+    public static Task<UpdateInfo?> CheckForUpdatesAsync(string owner, string repo) =>
+        CheckForUpdatesAsync(_httpClient, owner, repo, GetCurrentVersion());
+
+    internal static async Task<UpdateInfo?> CheckForUpdatesAsync(HttpClient http, string owner, string repo, string currentVersion) =>
+        // A server that is down must not hold back the answer of GitHub for long.
+        await AskAsync(http, $"{UpdateServer}/v1/releases/latest", TimeSpan.FromSeconds(8), currentVersion, ServerDownloads)
+        ?? await AskAsync(http, string.Format(GitHubApiUrl, owner, repo), TimeSpan.FromSeconds(20), currentVersion, GitHubDownloads(owner, repo));
+
+    /// <summary>Where the update server serves the files of its releases.</summary>
+    internal const string ServerDownloads = $"{UpdateServer}/download/";
+
+    /// <summary>Where GitHub serves the files of the releases of a project.</summary>
+    internal static string GitHubDownloads(string owner, string repo) => $"https://github.com/{owner}/{repo}/releases/download/";
+
+    private static async Task<UpdateInfo?> AskAsync(HttpClient http, string url, TimeSpan limit, string currentVersion, string downloads)
     {
         try
         {
-            var apiUrl = string.Format(GitHubApiUrl, owner, repo);
-
             // The client's own limit is for a download. A player who asked waits for this.
-            using var stop = new CancellationTokenSource(TimeSpan.FromSeconds(20));
-            using var response = await _httpClient.GetAsync(apiUrl, stop.Token);
+            using var stop = new CancellationTokenSource(limit);
+            using var response = await http.GetAsync(url, stop.Token);
             if (!response.IsSuccessStatusCode)
             {
                 return null;
             }
 
-            return Read(await response.Content.ReadAsStringAsync(stop.Token), GetCurrentVersion(), owner, repo);
+            return Read(await response.Content.ReadAsStringAsync(stop.Token), currentVersion, downloads);
         }
         catch
         {
@@ -94,7 +112,14 @@ public static partial class GitHubUpdateChecker
     }
 
     /// <summary>What GitHub's answer means for a program of version <paramref name="currentVersion"/>, or null when it cannot be read.</summary>
-    internal static UpdateInfo? Read(string json, string currentVersion, string owner, string repo)
+    internal static UpdateInfo? Read(string json, string currentVersion, string owner, string repo) =>
+        Read(json, currentVersion, GitHubDownloads(owner, repo));
+
+    /// <summary>
+    /// What an answer in GitHub's shape means for a program of version <paramref name="currentVersion"/>, or null when it
+    /// cannot be read. Its file is offered only from <paramref name="downloads"/>, the place of the source that answered.
+    /// </summary>
+    internal static UpdateInfo? Read(string json, string currentVersion, string downloads)
     {
         try
         {
@@ -115,7 +140,7 @@ public static partial class GitHubUpdateChecker
                     LatestVersion: release.TagName,
                     CurrentVersion: currentVersion,
                     DownloadUrl: release.HtmlUrl,
-                    File: FileOf(release, owner, repo),
+                    File: FileOf(release, downloads),
                     Notes: ReleaseNotes.Of(release.Body) is { } notes ? Phrase.Raw(notes) : null
                 );
             }
@@ -133,13 +158,14 @@ public static partial class GitHubUpdateChecker
         }
     }
 
-    // The program of the release, or null when it is not exactly as scripts/build-release.sh makes it: then only the page is offered.
-    private static UpdateFile? FileOf(GitHubRelease release, string owner, string repo)
+    // The program of the release, or null when it is not exactly as scripts/build-release.sh makes it, from the source that
+    // answered: then only the page is offered.
+    private static UpdateFile? FileOf(GitHubRelease release, string downloads)
     {
         const string sha256 = "sha256:";
         var name = $"PoeRedux-{release.TagName}-win-x64.exe";
         if (release.Assets?.Find(a => a.Name == name) is not { Url: { } url, Digest: { } digest, Size: > 0 and <= MaxSize } asset
-            || url != $"https://github.com/{owner}/{repo}/releases/download/{release.TagName}/{name}"
+            || url != $"{downloads}{release.TagName}/{name}"
             || !digest.StartsWith(sha256, StringComparison.Ordinal))
             return null;
         var hash = digest[sha256.Length..].ToUpperInvariant();
