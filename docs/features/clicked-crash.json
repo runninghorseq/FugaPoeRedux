@@ -4,10 +4,11 @@
   "files": [
     "PoeRedux.Tests/ReleaseWindowTests.cs"
   ],
-  "status": "unverified",
+  "status": "passing",
   "priority": "next",
   "source": "The open note of whole-index: end the process while the index is saved",
   "spec": "docs/product/parts/04-around-the-game-file.md",
   "verify": "The job release-exe on GitHub for UC-14 and UC-15. Then faults on purpose, which it must catch.",
-  "evidence": null
+  "evidence": "2026-12-27, Windows on GitHub: the job release-exe passed with UC-14 and with UC-15 in its four cases (23 tests, none skipped), and so did the job check. Two faults on purpose, on a branch that is deleted: a Repair that does not finish the change failed only UC-14, and an index saved before the backup list failed only UC-15, killed while the list of a Content.ggpk was saved.",
+  "notes": "In UC-15 no kill left a journal, so none hit the write to Content.ggpk itself. UC-14 covers that moment, with the same code stopped between two writes."
 }
