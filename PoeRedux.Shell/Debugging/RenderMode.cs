@@ -940,6 +940,21 @@ internal static class RenderMode
                             Save(window, Path.Combine(outDir, $"{game}-wronggame-{width}x{height}.png"));
                             (vm.FileGame, vm.Notice) = (null, null);
                             continue;
+                        case "@marked":
+                            // Monster Icons at its end: what the game marks, with the game's icon and with a chosen one (LI-2).
+                            var marks = (MonsterIconsViewModel)vm.Groups.SelectMany(g => g.Items).Single(i => i.Id == "monster-icons").Settings;
+                            vm.Current = vm.Groups.SelectMany(g => g.Items).Single(i => i.Id == "monster-icons");
+                            vm.Current.IsSelected = true;
+                            await Task.Delay(500);
+                            window.GetVisualDescendants().OfType<MonsterIconsView>().Single().GetVisualDescendants().OfType<ScrollViewer>().First().ScrollToEnd();
+                            foreach (var name in new[] { "game", "chosen" })
+                            {
+                                if (name == "chosen")
+                                    marks.Marked[0].Icon.PickCommand.Execute(new IconViewModel("StarRed", null, false));
+                                await Task.Delay(300);
+                                Save(window, Path.Combine(outDir, $"{game}-marked-{name}-{width}x{height}.png"));
+                            }
+                            continue;
                         case "@flyout":
                             // Opens the group picker of the second mod line in Color Mods.
                             var groupButton = window.GetVisualDescendants().OfType<Button>()

@@ -1,11 +1,13 @@
 {
   "area": "core",
   "name": "Clearer icons for what the game marks",
-  "files": ["PoeRedux.Core/Patches/MonsterIcons.Objects.cs", "PoeRedux.Core/Patches/MonsterIcons.cs"],
-  "status": "planned",
+  "files": ["PoeRedux.Core/Patches/MonsterIcons.Marked.cs", "PoeRedux.Core/Patches/MonsterIcons.Objects.cs", "PoeRedux.Core/Patches/MonsterIcons.cs"],
+  "status": "unverified",
   "priority": "later",
   "source": "#62, #77",
   "spec": "docs/product/parts/16-what-players-see-in-the-game.md",
   "verify": "First strongboxes on a copy of the game. Then tests for LI-1 to LI-5.",
-  "evidence": null
+  "evidence": "Partial, strongboxes only. 2026-12-27, macOS: 1969 tests, none failed (83 skipped), and scripts/check.cs passed. LouderIconsTests cover LI-1 to LI-5 on generated files. --render @marked at 1000 by 540: the section shows with the icon of the game (PoE 2 in English, PoE 1 in Vietnamese) and with a chosen one (PoE 1). No real strongbox file was read, and nothing was seen in the game.",
+  "notes": "Strongboxes only. `MonsterIcons.MarkedKinds` has the kinds: add one there, with its name in `Vietnamese.cs`. `CollectMarked` reads the files while planning, so that the log names the icons it replaced and the files it left alone. It changes only `icon = \"...\"` in a top-level MinimapIcon block and never adds a block. `game-check.cs` tries each kind by itself. The render id is `@marked`.",
+  "open": "Nobody has seen a changed icon in either game: do that before any other kind is added, and before this is released. How the game writes the block was taken from the marker that Unique Items adds, not from a strongbox file: `scripts/game-check.cs` on a real game shows whether the files are read, as `monster-icons/marked_strongboxes`. The folder was not looked at in PoE 1."
 }

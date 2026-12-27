@@ -1,0 +1,1 @@
+- **Your icon for strongboxes**: Monster Icons can give strongboxes another icon on the minimap, under "Already on the map".

@@ -75,6 +75,9 @@ public sealed class KeptChoicesTests : IDisposable
                     if (switches is MonsterIcons icons && icons.IconOf(s.Id) is { } icon)
                         state["icon " + s.Id] = icon;
                 }
+                if (switches is MonsterIcons marks)
+                    foreach (var kind in MonsterIcons.MarkedKinds)
+                        state["icon " + kind.Id] = marks.MarkedIconOf(kind.Id) ?? "";
                 break;
             case FolderSweepPatch folders:
                 state["choice"] = folders.KeptAs.ToString();
@@ -139,6 +142,9 @@ public sealed class KeptChoicesTests : IDisposable
                     if (switches is MonsterIcons icons && icons.IconOf(id) is not null)
                         Add<MonsterIcons>(p => p.SetIcon(id, "Chosen_" + id.Length));
                 }
+                if (switches is MonsterIcons)
+                    foreach (var kind in MonsterIcons.MarkedKinds)
+                        Add<MonsterIcons>(p => p.SetMarkedIcon(kind.Id, "Chosen"));
                 break;
             case FolderSweepPatch folders:
                 foreach (var folder in folders.DefaultKept)

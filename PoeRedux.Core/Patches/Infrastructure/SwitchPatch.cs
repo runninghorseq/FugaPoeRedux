@@ -27,14 +27,14 @@ public abstract class SwitchPatch : IPatch, IPatchSettings, IPatchParts
 
     public IEnumerable<PatchSwitch> OnSwitches => Switches.Where(s => !Off.Contains(s.Id));
 
-    public bool NothingChosen => !OnSwitches.Any();
+    public virtual bool NothingChosen => !OnSwitches.Any();
 
     public abstract void Collect(LibBundle3.Nodes.DirectoryNode root, PatchPlan plan);
 
     /// <summary>Which switches found nothing in the last run. <see cref="Collect"/> starts it, also when no switch is on.</summary>
     public PartReport Parts { get; } = new();
 
-    protected void BeginParts() => Parts.Begin(OnSwitches.Select(s => (s.Id, s.Name)));
+    protected void BeginParts(params IEnumerable<(string Id, string Name)> more) => Parts.Begin(OnSwitches.Select(s => (s.Id, s.Name)).Concat(more));
 
     /// <summary>Notes which switches would change the original text of <paramref name="file"/>. Call <see cref="BeginParts"/> first.</summary>
     protected void LookForParts(PatchPlan plan, LibBundle3.Nodes.FileNode file, Func<byte[], string> decode)

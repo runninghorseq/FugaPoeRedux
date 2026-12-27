@@ -28,7 +28,7 @@
                      TextWrapping="Wrap" Margin="0,0,0,4" IsVisible="{Binding Note, Converter={x:Static ObjectConverters.IsNotNull}}" />
           <ContentControl Grid.Column="1" Content="{Binding Icon}"
                           HorizontalAlignment="Center" VerticalAlignment="Center" />
-          <ToggleSwitch Grid.Column="2" IsChecked="{Binding IsOn}"
+          <ToggleSwitch Grid.Column="2" IsChecked="{Binding IsOn}" IsVisible="{Binding HasSwitch}"
                         AutomationProperties.Name="{Binding Name}" AutomationProperties.HelpText="{Binding Note}" />
         </Grid>
       </Border>

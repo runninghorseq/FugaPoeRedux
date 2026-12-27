@@ -18,6 +18,8 @@ public interface IIconRow
     bool IsOn { get; set; }
     /// <summary>What the last Apply could not do for this row, or null.</summary>
     string? Note => null;
+    /// <summary>Whether the row can be turned off. One without a switch always has <see cref="IsOn"/>.</summary>
+    bool HasSwitch => true;
 }
 
 /// <summary>One minimap icon of the game, with its picture from the game's icon sheet.</summary>
@@ -35,12 +37,18 @@ public sealed partial class IconPickerViewModel : ObservableObject
     private readonly Phrase _title;
     private readonly Func<bool>? _isOwn;
     private readonly Action? _follow;
+    private readonly Phrase? _none;
+    private readonly Phrase _followText;
 
     /// <param name="isOwn">For an icon that can follow a shared one: whether it is set by itself now.</param>
     /// <param name="follow">Makes it follow the shared one again.</param>
+    /// <param name="none">What stands in place of a name while no icon is chosen, for a picker that can have none.</param>
+    /// <param name="followText">What the button for <paramref name="follow"/> says, when not that it uses the shared icon.</param>
     public IconPickerViewModel(IconCatalog catalog, Phrase title, Func<string> read, Action<string> write,
-        Func<bool>? isOwn = null, Action? follow = null)
+        Func<bool>? isOwn = null, Action? follow = null, Phrase? none = null, Phrase? followText = null)
     {
+        _none = none;
+        _followText = followText ?? T("Use the icon for all");
         _isOwn = isOwn;
         _follow = follow;
         _catalog = catalog;
@@ -51,15 +59,18 @@ public sealed partial class IconPickerViewModel : ObservableObject
 
     public string Title => _title;
     public string Name => _read();
+    /// <summary>The name in use as text, also when none is chosen.</summary>
+    public string ShownName => Name.Length == 0 && _none is not null ? _none : Name;
+    public string FollowText => _followText;
     public string InUseText => T($"In use: {InUse}");
     public Bitmap? Picture => _catalog.Find(Name)?.Picture;
     public bool HasPicture => Picture is not null;
 
     /// <summary>Whether the button shows the name: not while the pictures are read, which would make it jump (OO-4).</summary>
-    public bool ShowsName => !HasPicture && !_catalog.IsReading;
+    public bool ShowsName => !HasPicture && (!_catalog.IsReading || Name.Length == 0);
 
     /// <summary>The icon in use, and whether an update took it out of the game. It stays chosen until the user picks another.</summary>
-    public string InUse => _catalog.IsGone(Name) ? T($"{Name} (no longer in the game)") : Name;
+    public string InUse => Name.Length == 0 ? ShownName : _catalog.IsGone(Name) ? T($"{Name} (no longer in the game)") : Name;
 
     /// <summary>Whether it can be made to follow the shared icon again.</summary>
     public bool CanFollow => _isOwn?.Invoke() == true;
@@ -110,6 +121,7 @@ public sealed partial class IconPickerViewModel : ObservableObject
     {
         OnPropertyChanged(nameof(CanFollow));
         OnPropertyChanged(nameof(Name));
+        OnPropertyChanged(nameof(ShownName));
         OnPropertyChanged(nameof(InUse));
         OnPropertyChanged(nameof(InUseText));
         OnPropertyChanged(nameof(Picture));

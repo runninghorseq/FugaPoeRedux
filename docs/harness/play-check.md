@@ -42,6 +42,7 @@ This round hides no effects, so it is also the picture to compare with later. Lo
 |---|---|---|
 | `clear-colors` | In Color Mods, under "Colors", choose "Easy to tell apart", apply, and hover a waystone with lines of several groups | Can you name the group of each line? Is the dark purple of Neutral easy to read? |
 | `louder-icons` | The minimap near a strongbox, a shrine and league encounters | Which have an icon from the game, and whether it is easy to see |
+| `louder-icons` | In Monster Icons, under "Already on the map", give Strongboxes an icon that you cannot miss, and apply. Look at the minimap before, during and after opening a strongbox | Does your icon show, only once, and does it go away as the game's did? Which kind of strongbox was it? |
 
 ## Round 2: surroundings
 

@@ -175,6 +175,16 @@ public static class GameCheck
                 alone.Off.Remove(one.Id);
                 checks.Add(new($"{patch.Id}/{one.Id}", alone, false, null, []));
             }
+            if (patch is not MonsterIcons)
+                continue;
+            // The game's own icons stay by default, so nothing above looks at these objects.
+            foreach (var kind in MonsterIcons.MarkedKinds)
+            {
+                var alone = (MonsterIcons)create()[i];
+                alone.Off.UnionWith(switches.Select(s => s.Id));
+                alone.SetMarkedIcon(kind.Id, alone.IconOf("bosses"));
+                checks.Add(new($"{patch.Id}/{kind.Id}", alone, false, null, []));
+            }
         }
         return checks;
     }

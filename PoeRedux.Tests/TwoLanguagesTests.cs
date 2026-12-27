@@ -292,6 +292,8 @@ public sealed partial class TwoLanguagesTests : IDisposable
                 }
             }
         }
+        foreach (var text in MonsterIcons.MarkedKinds.Select(k => k.Name).Append(MonsterIcons.MarkedSection))
+            yield return text;
         foreach (var part in (string[])["Whole minimap", "Boundary and tint", "Floor", "Edges"])
             yield return part;
         foreach (var group in ModColorGroup.CreateDefaults())

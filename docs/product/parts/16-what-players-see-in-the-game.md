@@ -87,4 +87,6 @@ Three features from the upstream issues, compared with one real PoE 2 install on
 
 **Check first.** Change the icon of strongboxes on a copy of the game and look at the map before, during and after opening one.
 
+**Built** on 2026-12-27 for strongboxes only, to make that check possible. The steps are in round 1 of [play-check.md](../../harness/play-check.md). The other kinds come after it, if it works.
+
 **Relation.** It takes over a part of `league-icons` for PoE 2, see the counts there in the [roadmap](../roadmap.md#league-icons-encounters-on-the-minimap).

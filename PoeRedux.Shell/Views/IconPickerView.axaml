@@ -40,7 +40,7 @@
     <Panel>
       <Image Source="{Binding Picture}" Width="32" Height="32" IsVisible="{Binding HasPicture}"
              RenderOptions.BitmapInterpolationMode="HighQuality" />
-      <TextBlock Text="{Binding Name}" IsVisible="{Binding ShowsName}" Classes="small" MaxWidth="180"
+      <TextBlock Text="{Binding ShownName}" IsVisible="{Binding ShowsName}" Classes="small" MaxWidth="180"
                  TextTrimming="CharacterEllipsis" VerticalAlignment="Center" Margin="4,0" />
     </Panel>
     <Button.Flyout>
@@ -75,7 +75,7 @@
             </ItemsControl>
           </ScrollViewer>
           <TextBlock Classes="secondary" Text="{Binding InUseText}" TextWrapping="Wrap" />
-          <Button Classes="text link" Padding="0" Content="{l:T 'Use the icon for all'}" Command="{Binding FollowCommand}"
+          <Button Classes="text link" Padding="0" Content="{Binding FollowText}" Command="{Binding FollowCommand}"
                   IsVisible="{Binding CanFollow}" />
         </StackPanel>
       </Flyout>

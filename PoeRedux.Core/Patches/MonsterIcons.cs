@@ -162,6 +162,8 @@ public sealed partial class MonsterIcons(PoeGame game) : SwitchPatch
             if (icon != DefaultIcons[id])
                 (settings ??= [])[SettingKey(id)] = icon;
         }
+        foreach (var (id, icon) in _marked)
+            (settings ??= [])[SettingKey(id)] = icon;
         return settings;
     }
 
@@ -187,6 +189,8 @@ public sealed partial class MonsterIcons(PoeGame game) : SwitchPatch
             if (Name(SettingKey(id)) is { } icon)
                 _icons[id] = icon;
         }
+        foreach (var kind in MarkedKinds)
+            SetMarkedIcon(kind.Id, Name(SettingKey(kind.Id)));
     }
 
     protected override bool IsOldSwitch(string id) => id == "all";
@@ -194,6 +198,7 @@ public sealed partial class MonsterIcons(PoeGame game) : SwitchPatch
     public override void ResetSettings()
     {
         base.ResetSettings();
+        _marked.Clear();
         foreach (var (id, icon) in DefaultIcons)
             _icons[id] = icon;
     }
@@ -223,9 +228,9 @@ public sealed partial class MonsterIcons(PoeGame game) : SwitchPatch
     public override void Collect(DirectoryNode root, PatchPlan plan)
     {
         _notes.Clear();
-        BeginParts();
+        BeginParts(ChosenKinds.Select(k => (k.Id, k.Name)));
         var on = OnSwitches.Select(s => s.Id).ToHashSet(StringComparer.Ordinal);
-        if (on.Count == 0)
+        if (NothingChosen)
             return;
 
         var iconRows = plan.IdRows(root, MinimapIconPictures.TablePath(game));
@@ -330,6 +335,7 @@ public sealed partial class MonsterIcons(PoeGame game) : SwitchPatch
         }
         if (needsMarker)
             MinimapMarker.Register(plan);
+        CollectMarked(root, plan, iconRows);
     }
 
     private bool? HasIconStat(DirectoryNode root)
