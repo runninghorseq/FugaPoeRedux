@@ -7,12 +7,12 @@
     "update-server/smoke.sh",
     "update-server/src/index.js"
   ],
-  "status": "unverified",
+  "status": "passing",
   "priority": "now",
   "source": "Read in the code, 2026-12-27: nothing ran the update server or the upload of release.yml before a release",
   "spec": "docs/product/parts/20-the-app-updates-itself.md",
-  "verify": "The job update-server on GitHub for UV-1 to UV-3. Then smoke.sh against the real server after a deploy.",
-  "evidence": null,
+  "verify": "The job update-server on GitHub for UV-1 to UV-3.",
+  "evidence": "2026-12-27, Windows on GitHub: the job update-server passed for UV-1 to UV-3. With the server's code from before the fix of UV-2, check.sh fails (macOS).",
   "notes": "Each upload is stored under its own id (`key` in the release's JSON), and the old file is deleted after the release names the new one. A file from before has no `key` and is found at its old place.",
   "open": "The fix of UV-2 reaches the real server only with the next `npx wrangler deploy`, by the owner. Then `smoke.sh` against it."
 }

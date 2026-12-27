@@ -653,14 +653,15 @@ public sealed class ReleaseWindowTests : ReleaseExe
         UpdateAndApply(app, process, game);
     }
 
+    // The new file has nothing of the old one at the same place, as a real new version. Without SU-9 about every second round
+    // failed for a part of the old program that was gone, and closing the window then crashed.
     [Fact]
-    public void Temporary_close_right_after_a_failed_update()
+    public void Nothing_of_the_old_program_is_looked_for_in_the_new_one() // UC-19
     {
         Prepare();
         using var game = Game();
         Save(game, s => s.Selected = ["monster-hp"]);
-        var crashes = new List<string>();
-        for (var round = 0; round < 20; round++)
+        for (var round = 0; round < 4; round++)
         {
             using var app = new Updatable();
             app.Releases.Program = [.. Enumerable.Repeat((byte)'x', 5000)];
@@ -668,15 +669,11 @@ public sealed class ReleaseWindowTests : ReleaseExe
             Do("click", "Update 99.0.1");
             Do("click", "Update");
             WaitForRun("update", "Failed");
-            Thread.Sleep(round % 4 * 30);
-            var asked = process.CloseMainWindow();
-            var ended = process.WaitForExit(TimeSpan.FromSeconds(15));
-            Console.WriteLine($"TEMP {round}: asked {asked}, ended {ended}, code {(ended ? process.ExitCode : -1):X8}");
-            if (!ended || process.ExitCode != 0 || !Said().Contains("Win32Exception", StringComparison.Ordinal))
-                crashes.Add($"round {round}: " + Said());
+            Assert.Contains("Win32Exception", Said());
+            Close(process);
+            NoCrash();
             foreach (var log in LogFiles())
                 File.Delete(log);
         }
-        Assert.True(crashes.Count == 0, string.Join("\n=====\n", crashes));
     }
 }

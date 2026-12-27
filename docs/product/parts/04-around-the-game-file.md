@@ -283,5 +283,6 @@ A new patch with options fails these tests until they know its options.
 - **UC-16** "Update" downloads the new exe, puts it in the place of the old one and starts it. The old process ends with 0, only the new file stays, and an Apply there uses the choice made right before. This works from the update server, and from GitHub when that has no release.
 - **UC-17** A damaged download, and a program that Windows cannot start, leave the old file and the open window as they were. Once the release is right, the same steps work.
 - **UC-18** Started as after an update while the old program is still open, the new one waits and shows its window once the old one has closed.
+- **UC-19** An update to a file with quite other contents fails only for the reason that this file gives, and the window then closes without a crash.
 
 **Limit.** The test answers instead of the update server and GitHub, through a proxy that only this exe gets, and the new program is the same one with some bytes added. `self-update` stays open for two real releases.
