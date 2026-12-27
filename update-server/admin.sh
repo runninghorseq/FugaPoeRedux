@@ -21,8 +21,10 @@ server=${POEREDUX_UPDATE_SERVER:-https://poeredux.fungamingvn.shop}
 auth="Authorization: Bearer $POEREDUX_UPDATE_TOKEN"
 
 call() { curl --fail-with-body -sS -H "$auth" "$@"; echo; }
+# Git Bash on Windows has no shasum, and macOS had no sha256sum for long.
+sha() { if command -v sha256sum > /dev/null; then sha256sum; else shasum -a 256; fi | cut -d' ' -f1; }
 body() { # name notes-file -> JSON, without jq
-  python3 -c 'import json,sys; print(json.dumps({k: v for k, v in [("name", sys.argv[1]), ("notes", open(sys.argv[2]).read() if sys.argv[2] else None)] if v is not None}))' "$1" "${2:-}"
+  python3 -c 'import json,sys; print(json.dumps({k: v for k, v in [("name", sys.argv[1]), ("notes", open(sys.argv[2], encoding="utf-8").read() if sys.argv[2] else None)] if v is not None}))' "$1" "${2:-}"
 }
 
 command=${1:-}
@@ -33,7 +35,7 @@ case "$command" in
   create) call -X PUT -H 'Content-Type: application/json' --data "$(body "$1" "${2:-}")" "$server/v1/releases/$1" ;;
   notes) call -X PATCH -H 'Content-Type: application/json' --data "$(body "$1" "$2")" "$server/v1/releases/$1" ;;
   upload)
-    hash=$(shasum -a 256 "$2" | cut -d' ' -f1)
+    hash=$(sha < "$2")
     call -X PUT -H 'Content-Type: application/octet-stream' -H "X-Content-Sha256: $hash" \
       --data-binary "@$2" "$server/v1/releases/$1/assets/$(basename "$2")" ;;
   publish) call -X PATCH -H 'Content-Type: application/json' --data '{"draft":false}' "$server/v1/releases/$1" ;;
