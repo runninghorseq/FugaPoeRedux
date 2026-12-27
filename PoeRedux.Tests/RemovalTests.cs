@@ -128,6 +128,32 @@ public class RemovalTests
         Assert.Equal(before, game.Snapshot());
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task The_last_question_names_the_shortcuts_that_stay(bool made) // LC-6
+    {
+        using var game = new TestGame(Files());
+        UseAppFolder();
+        var before = Shortcut.Folder;
+        try
+        {
+            Shortcut.Folder = Directory.CreateDirectory(Path.Combine(Path.GetDirectoryName(BackupStore.BackupDirectory)!, "..", "Desktop")).FullName;
+            string[] ours = ["Apply PoE 1 patches.lnk", "Áp dụng các mục cho PoE 2.lnk"];
+            foreach (var name in made ? [.. ours, "Browser.lnk"] : (string[])["Browser.lnk"])
+                File.WriteAllText(Path.Combine(Shortcut.Folder, name), "");
+            var (window, player) = await Open(game, true);
+
+            await window.RemoveFilesCommand.ExecuteAsync(null);
+
+            var asked = Assert.Single(player.Asked);
+            Assert.Equal(made, asked.EndsWith("Also delete what it put on your desktop: Apply PoE 1 patches, Áp dụng các mục cho PoE 2.", StringComparison.Ordinal));
+            Assert.Equal(made, asked.Contains("desktop", StringComparison.Ordinal));
+            Assert.Equal(made ? 3 : 1, Directory.GetFiles(Shortcut.Folder).Length); // it deletes none of them
+        }
+        finally { Shortcut.Folder = before; }
+    }
+
     [Fact]
     public async Task What_PoeRedux_did_not_make_stays()
     {

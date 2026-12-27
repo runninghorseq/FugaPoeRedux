@@ -476,6 +476,7 @@ internal static class Vietnamese
         ["Delete PoeRedux's files?"] = "Xóa các tệp của PoeRedux?",
         ["This deletes your choices, settings and logs in {0} and closes PoeRedux. No game needs them any more."] = "Việc này xóa các lựa chọn, cài đặt và nhật ký của bạn trong {0} rồi đóng PoeRedux. Không game nào còn cần chúng.",
         ["PoeRedux does not delete itself. To finish, delete {0}."] = "PoeRedux không tự xóa chính nó. Để hoàn tất, hãy xóa {0}.",
+        ["Also delete what it put on your desktop: {0}."] = "Hãy xóa cả lối tắt mà nó đã tạo trên màn hình nền: {0}.",
         ["Delete them"] = "Xóa",
         ["Keep them"] = "Giữ lại",
         ["Nothing was deleted: a backup cannot be read. {0}"] = "Chưa xóa gì: không đọc được một bản sao lưu. {0}",

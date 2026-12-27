@@ -299,4 +299,108 @@ public sealed class ReleaseWindowTests : ReleaseExe
         Close(process);
         NoCrash();
     }
+
+    private static string Life(TestGame game) => Encoding.Unicode.GetString(game.Read(Monster)!);
+    private const string Patched = "\tbase_maximum_life = 1\r\n";
+
+    // Two installs of one game, both patched by the exe. Its window is open on the second.
+    private Process OpenWithTwoPatched(TestGame first, TestGame second)
+    {
+        Save(first, s => s.Selected = ["monster-hp"]);
+        var quick = Start(StartArguments.Apply, "poe1");
+        Assert.True(quick.WaitForExit(TimeSpan.FromSeconds(60)), "The first Apply did not end. " + Said());
+        Assert.Contains(Patched, Life(first));
+
+        File.Delete(Settings);
+        Save(second, s => s.Selected = ["monster-hp"]);
+        var process = Open();
+        Do("click", "Apply 1 patch");
+        WaitFor(() => Life(second).Contains(Patched, StringComparison.Ordinal), "the second game is patched");
+        Do("wait", "Restore original"); // the run is over
+        return process;
+    }
+
+    private void RemoveFiles()
+    {
+        Do("click", "More options");
+        Do("click", "Remove PoeRedux's files…");
+        Do("click", "Restore the originals");
+    }
+
+    private static void EndsWithoutATrace(Process process)
+    {
+        Assert.True(process.WaitForExit(TimeSpan.FromSeconds(15)), "It did not close. " + Said());
+        Assert.Equal(0, process.ExitCode);
+        Assert.False(Directory.Exists(AppFolder.Real), "Still there: "
+            + (Directory.Exists(AppFolder.Real) ? string.Join(", ", Directory.GetFileSystemEntries(AppFolder.Real, "*", SearchOption.AllDirectories)) : ""));
+    }
+
+    [Fact]
+    public void Removing_restores_every_install_and_leaves_no_file() // UC-11
+    {
+        Prepare();
+        using var first = Game();
+        using var second = Game();
+        var process = OpenWithTwoPatched(first, second);
+
+        RemoveFiles();
+        Do("wait", "Delete them");
+        Assert.True(File.Exists(Settings)); // it asks before these go
+        Do("click", "Delete them");
+
+        EndsWithoutATrace(process);
+        Assert.DoesNotContain(Patched, Life(first));
+        Assert.DoesNotContain(Patched, Life(second));
+    }
+
+    [Fact]
+    public void Removing_keeps_the_backup_of_an_install_that_is_in_use() // UC-12
+    {
+        Prepare();
+        using var first = Game();
+        using var second = Game();
+        var process = OpenWithTwoPatched(first, second);
+
+        using (new FileStream(first.IndexPath, FileMode.Open, FileAccess.Read, FileShare.Read)) // as the running game does
+        {
+            RemoveFiles();
+            WaitFor(() => LogFiles().Any(f => Path.GetFileName(f).Contains(" remove ", StringComparison.Ordinal) && ReadOpen(f).Contains("ended: ", StringComparison.Ordinal)), "the removal ended");
+            Do("wait", "Apply 1 patch"); // no question is open
+        }
+        Assert.Contains(Patched, Life(first));
+        Assert.DoesNotContain(Patched, Life(second));
+        Assert.True(File.Exists(Settings));
+        Assert.NotEmpty(Directory.GetFiles(Path.Combine(AppFolder.Real, "Backups"), "*.zip", SearchOption.AllDirectories));
+
+        RemoveFiles(); // and once the game is closed, it works
+        Do("click", "Delete them");
+        EndsWithoutATrace(process);
+        Assert.DoesNotContain(Patched, Life(first));
+    }
+
+    [Fact]
+    public void The_shortcut_from_the_menu_applies_the_saved_choices() // UC-13
+    {
+        Prepare();
+        var link = Path.Combine(Shortcut.Folder, "Apply PoE 1 patches.lnk");
+        Assert.False(File.Exists(link));
+        using var game = Game();
+        Save(game, s => s.Selected = ["monster-hp"]);
+        try
+        {
+            var process = Open();
+            Do("click", "More options");
+            Do("click", "Create a shortcut for PoE 1");
+            WaitFor(() => File.Exists(link), "the shortcut is on the desktop");
+            Close(process);
+            Assert.DoesNotContain(Patched, Life(game));
+
+            var quick = StartShortcut(link);
+            Assert.True(quick.WaitForExit(TimeSpan.FromSeconds(60)), "The Apply did not end. " + Said());
+            Assert.Equal(0, quick.ExitCode);
+            Assert.Contains(Patched, Life(game));
+            NoCrash();
+        }
+        finally { File.Delete(link); }
+    }
 }

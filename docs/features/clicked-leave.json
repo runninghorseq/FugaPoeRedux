@@ -1,0 +1,14 @@
+{
+  "area": "release",
+  "name": "Remove PoeRedux with the release exe",
+  "files": [
+    "PoeRedux.Tests/ReleaseWindowTests.cs",
+    "PoeRedux.Tests/ReleaseExe.cs"
+  ],
+  "status": "unverified",
+  "priority": "next",
+  "source": "The open note of leave-clean: never tried with the release exe",
+  "spec": "docs/product/parts/04-around-the-game-file.md",
+  "verify": "The job release-exe on GitHub for UC-11 to UC-13. Then faults on purpose, which it must catch.",
+  "evidence": null
+}

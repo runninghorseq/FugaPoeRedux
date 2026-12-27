@@ -865,7 +865,7 @@ internal static class RenderMode
                             {
                                 ("restore", new ConfirmDialog(T("Remove PoeRedux's files?"), MainWindowViewModel.RemoveQuestion(patched), T("Restore the originals"), T("Cancel"))),
                                 ("delete", new ConfirmDialog(T("Delete PoeRedux's files?"),
-                                    MainWindowViewModel.DeleteFilesQuestion(@"C:\Users\Ann\AppData\Local\PoeRedux", @"C:\Users\Ann\Downloads\PoeRedux.exe"), T("Delete them"), T("Keep them"))),
+                                    MainWindowViewModel.DeleteFilesQuestion(@"C:\Users\Ann\AppData\Local\PoeRedux", @"C:\Users\Ann\Downloads\PoeRedux.exe", ["Apply PoE 1 patches", "Apply PoE 2 patches"]), T("Delete them"), T("Keep them"))),
                             })
                             {
                                 question.Show(window);
