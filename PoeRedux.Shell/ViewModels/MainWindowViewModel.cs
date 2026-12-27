@@ -1620,10 +1620,12 @@ public partial class MainWindowViewModel : ObservableObject
         + "\n\n" + T("Close the game first. Then PoeRedux asks before it deletes its own files.")
         + (installs.Any(i => i.Rebuilt) ? "\n\n" + RebuiltWarning : Phrase.Empty);
 
-    /// <summary>What is deleted, and what is not (LC-4, LC-5).</summary>
-    public static Phrase DeleteFilesQuestion(string folder, string? exe) =>
+    /// <summary>What is deleted, and what is not (LC-4, LC-5, LC-6).</summary>
+    /// <param name="shortcuts">The names of the shortcuts on the desktop that PoeRedux made.</param>
+    public static Phrase DeleteFilesQuestion(string folder, string? exe, IReadOnlyList<string> shortcuts) =>
         T($"This deletes your choices, settings and logs in {folder} and closes PoeRedux. No game needs them any more.") + "\n\n"
-        + T($"PoeRedux does not delete itself. To finish, delete {exe ?? "PoeRedux.exe"}.");
+        + T($"PoeRedux does not delete itself. To finish, delete {exe ?? "PoeRedux.exe"}.")
+        + (shortcuts.Count == 0 ? Phrase.Empty : " " + T($"Also delete what it put on your desktop: {string.Join(", ", shortcuts)}."));
 
     /// <summary>Restores every patched install, then deletes PoeRedux's own files and closes the app.</summary>
     [RelayCommand(CanExecute = nameof(CanChoose))]
@@ -1650,7 +1652,7 @@ public partial class MainWindowViewModel : ObservableObject
             if (failed.Count > 0 || Notice is not { Kind: NoticeKind.Success })
                 return;
         }
-        if (!await Window.ConfirmAsync(T("Delete PoeRedux's files?"), DeleteFilesQuestion(Removal.Folder, System.Environment.ProcessPath), T("Delete them"), T("Keep them")))
+        if (!await Window.ConfirmAsync(T("Delete PoeRedux's files?"), DeleteFilesQuestion(Removal.Folder, System.Environment.ProcessPath, MadeShortcuts()), T("Delete them"), T("Keep them")))
             return;
         try
         {

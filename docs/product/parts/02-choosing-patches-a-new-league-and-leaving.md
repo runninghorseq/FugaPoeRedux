@@ -83,6 +83,7 @@ The first two are small, need no game to test, and occur together: "All on" for 
 - **LC-3** Backups are deleted only for installs whose Restore succeeded. If one fails, its backup, the settings and the logs stay, and the app says which one it was.
 - **LC-4** Settings and logs are deleted last, after a question that names the folder.
 - **LC-5** It does not delete the exe, and says so.
+- **LC-6** If shortcuts that PoeRedux made are on the desktop, the same question names them, because they would open nothing any more. It does not delete them.
 
 **Accepted when**
 - *Given* two patched installs, *when* both restore, *then* both hold their originals and the folder is gone.

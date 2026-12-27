@@ -247,3 +247,16 @@ A new patch with options fails these tests until they know its options.
 - **UC-10** "All on" leaves Black Screen off, and "All off" switches it off.
 
 **Limit.** The run is made long with 150,000 small files. A real game takes longer in other stages, so `cancel-apply` stays open for one.
+
+### `clicked-leave`: remove PoeRedux with that exe
+
+**As** the owner, **I want** the removal and the desktop shortcut tried in the release exe on every push, **so that** a player who leaves gets the game and the disk back as they were.
+
+**The problem.** Removing restores every game and then deletes the only backups. It was clicked once, in a Debug build without a game. A shortcut needs code that trimming can break.
+
+**Rules**
+- **UC-11** With two patched installs, "Remove PoeRedux's files…" restores both and asks before it deletes its own files. Then the process ends, and its folder is gone.
+- **UC-12** With one install in use, that one stays patched and keeps its backup and the settings, and the other is restored. Once it is free, a second try removes everything.
+- **UC-13** The shortcut from the menu, opened on the desktop, applies the saved choices and ends with 0.
+
+**Limit.** The games are generated ones with an index file. `leave-clean` stays open for a real install.

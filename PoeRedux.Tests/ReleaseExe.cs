@@ -44,13 +44,22 @@ public abstract class ReleaseExe : IDisposable
             }
             process.Dispose();
         }
-        if (_ownsFolder)
+        if (_ownsFolder && Directory.Exists(AppFolder.Real)) // a test of Remove PoeRedux's files leaves none
             Directory.Delete(AppFolder.Real, true);
     }
 
     protected Process Start(params string[] arguments)
     {
         var process = Process.Start(new ProcessStartInfo(Exe!, arguments) { UseShellExecute = false })!;
+        _started.Add(process);
+        return process;
+    }
+
+    /// <summary>Opens a shortcut to the exe, as a double click does.</summary>
+    protected Process StartShortcut(string file)
+    {
+        var process = Process.Start(new ProcessStartInfo(file) { UseShellExecute = true });
+        Assert.NotNull(process);
         _started.Add(process);
         return process;
     }

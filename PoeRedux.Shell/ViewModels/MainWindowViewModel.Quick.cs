@@ -62,6 +62,14 @@ public partial class MainWindowViewModel
     /// <summary>The name of the shortcut and the title of its window.</summary>
     internal static Phrase QuickName(Models.PoeGame game) => game == Models.PoeGame.PoE1 ? T("Apply PoE 1 patches") : T("Apply PoE 2 patches");
 
+    // Those on the desktop, by the names that CreateShortcut gives them in either language. They stay, as the exe does (LC-6).
+    private static List<string> MadeShortcuts() => !Directory.Exists(Shortcut.Folder) ? []
+        : [.. from game in Enum.GetValues<Models.PoeGame>()
+              from language in Enum.GetValues<Language>()
+              let name = QuickName(game).In(language)
+              where File.Exists(Path.Combine(Shortcut.Folder, name + ".lnk"))
+              select name];
+
     [RelayCommand(CanExecute = nameof(IsIdle))]
     private void CreateShortcut()
     {
