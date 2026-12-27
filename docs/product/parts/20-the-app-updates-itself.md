@@ -13,6 +13,7 @@
 - **SU-6** It is not possible during an Apply or Restore. The choices and the window size are saved before the new program starts. Closing the window during a download is allowed and changes nothing.
 - **SU-7** After a failure the app says why, still works, and opens the page of the release.
 - **SU-8** The new program waits until the old one has closed. Without this, the rule of `one-window` would close both: the new one would show the old window and end.
+- **SU-9** Everything that the old program still needs is loaded before the new one takes its name. The release is one file that reads its parts by its path, and there it would find those of another version.
 
 **Accepted when** *given* version 1.2.5 on Windows and a published 1.2.6, *when* the player clicks Update and says yes, *then* 1.2.6 runs with the same choices, and the old file is gone.
 

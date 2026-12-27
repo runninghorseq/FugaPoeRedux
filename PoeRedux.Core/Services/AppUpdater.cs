@@ -1,5 +1,7 @@
 using PoeRedux.Helpers;
 using System.Diagnostics;
+using System.Diagnostics.CodeAnalysis;
+using System.Reflection;
 using System.Security.Cryptography;
 
 namespace PoeRedux.Services;
@@ -91,6 +93,7 @@ public sealed class AppUpdater(string exe, HttpClient http, Action<string>? star
     /// </summary>
     public void ReplaceAndStart()
     {
+        LoadAll();
         BusyFile.Try(() => File.Delete(Old), Scan);
         BusyFile.Move(exe, Old, overwrite: false, Scan);
         try
@@ -105,6 +108,25 @@ public sealed class AppUpdater(string exe, HttpClient http, Action<string>? star
             TryDelete(New);
             throw;
         }
+    }
+
+    /// <summary>
+    /// Loads all of .NET and the app that is not used yet. The release is one file, and each part is read from it by its path
+    /// when it is first needed. From the renaming on, another program is there: starting it failed because of that (SU-9).
+    /// </summary>
+    [UnconditionalSuppressMessage("Trimming", "IL2026", Justification = "What was trimmed away is not needed either.")]
+    private static void LoadAll()
+    {
+        var seen = new HashSet<string>(StringComparer.Ordinal);
+        var left = new Stack<Assembly>(AppDomain.CurrentDomain.GetAssemblies().Where(a => !a.IsDynamic));
+        while (left.TryPop(out var assembly))
+            foreach (var name in assembly.GetReferencedAssemblies())
+            {
+                if (!seen.Add(name.FullName))
+                    continue;
+                try { left.Push(Assembly.Load(name)); }
+                catch (Exception e) when (e is IOException or BadImageFormatException) { } // trimmed away
+            }
     }
 
     /// <summary>

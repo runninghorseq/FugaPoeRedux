@@ -640,6 +640,7 @@ public sealed class ReleaseWindowTests : ReleaseExe
         WaitForRun("update", "Failed");
         Assert.Equal(["PoeRedux.exe"], app.Files);
         Assert.Equal(app.Old, File.ReadAllBytes(app.Path));
+        Assert.Contains(whole ? "Win32Exception" : "InvalidDataException", Said()); // and not a part of the old program that is gone (SU-9)
         Assert.False(process.HasExited);
 
         // The same window can still do it, once the release is right. It asks for the release only at the start and in the menu.
@@ -671,7 +672,7 @@ public sealed class ReleaseWindowTests : ReleaseExe
             var asked = process.CloseMainWindow();
             var ended = process.WaitForExit(TimeSpan.FromSeconds(15));
             Console.WriteLine($"TEMP {round}: asked {asked}, ended {ended}, code {(ended ? process.ExitCode : -1):X8}");
-            if (!ended || process.ExitCode != 0)
+            if (!ended || process.ExitCode != 0 || !Said().Contains("Win32Exception", StringComparison.Ordinal))
                 crashes.Add($"round {round}: " + Said());
             foreach (var log in LogFiles())
                 File.Delete(log);
