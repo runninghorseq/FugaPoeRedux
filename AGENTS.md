@@ -67,7 +67,7 @@ Patches:
 Build:
 
 - Release is fully trimmed. JSON goes through a source-generated context or `JsonNode`, never reflection. Debug does not show trimming faults. `ReleaseExeTests` starts the release exe on GitHub on every push.
-- `AppUpdater` installs only the asset that `scripts/build-release.sh` makes, from the source that answered and with the hash that source gives: the update server (`update-server/`, asked first) or GitHub. Keep its name `PoeRedux-<tag>-win-x64.exe` in all three places.
+- `AppUpdater` installs only the asset that `scripts/build-release.sh` makes, from the source that answered and with the hash that source gives: the update server (`update-server/`, preferred when both have the same version) or GitHub. Keep its name `PoeRedux-<tag>-win-x64.exe` in all three places.
 - Keep `CETCompat` false and `AssemblyName` `PoeRedux`; the project file says why.
 
 ## Adding a patch

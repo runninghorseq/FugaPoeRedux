@@ -1,0 +1,1 @@
+- **Updates**: PoeRedux looks for a new version on the update server and on GitHub, and offers the newer one.

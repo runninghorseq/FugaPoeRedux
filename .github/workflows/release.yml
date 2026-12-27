@@ -44,7 +44,7 @@ jobs:
       env:
         GH_TOKEN: ${{ github.token }}
 
-    # Also a draft there: the app asks the update server first, and offers the release once the owner publishes it
+    # Also a draft there: the app asks both, and downloads from the update server once the owner publishes it there too
     # (update-server/admin.sh publish <tag>). The server computes the hash itself; the header makes it refuse another file.
     - name: Put the draft on the update server
       if: env.POEREDUX_UPDATE_TOKEN != ''

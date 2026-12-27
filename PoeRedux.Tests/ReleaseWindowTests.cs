@@ -598,7 +598,10 @@ public sealed class ReleaseWindowTests : ReleaseExe
 
         Do("on", "Use Monster Life Bars"); // right before: the update must save it (SU-6)
         UpdateAndApply(app, process, game);
-        Assert.Equal(!server, app.Releases.Asked.Any(a => a.Contains("github.com", StringComparison.Ordinal)));
+        // Both are asked for the newest release (SU-1), so only the download shows which one was used.
+        var download = Assert.Single(app.Releases.Asked, a => a.EndsWith(".exe", StringComparison.Ordinal));
+        Assert.StartsWith(server ? GitHubUpdateChecker.ServerDownloads : GitHubUpdateChecker.GitHubDownloads(GitHubUpdateChecker.Owner, GitHubUpdateChecker.Repository),
+            "https://" + download, StringComparison.Ordinal);
     }
 
     // In the test above the old program is gone before the new one asks for it, so there this fault does not show.

@@ -1,6 +1,6 @@
 # PoeRedux update server
 
-A Cloudflare Worker at `https://poeredux.fungamingvn.shop` that keeps the releases of PoeRedux in the R2 bucket `poeredux-releases`. The app asks it for the newest release first, and GitHub only when it cannot be reached or has none (SU-1 in [part 20](../docs/product/parts/20-the-app-updates-itself.md)).
+A Cloudflare Worker at `https://poeredux.fungamingvn.shop` that keeps the releases of PoeRedux in the R2 bucket `poeredux-releases`. The app asks it and GitHub for the newest release, takes the newer answer, and prefers this server when both have the same version (SU-1 in [part 20](../docs/product/parts/20-the-app-updates-itself.md)).
 
 It runs in the Cloudflare account of the `fungamingvn.shop` zone, so it has its own name there.
 
@@ -22,7 +22,7 @@ Reading is open to everyone and shows only published releases. Everything else n
 | `GET /images/<name>.png` | A picture of the app from `public/images`, for the page below. They are deployed with the Worker; `PICTURES` in `src/index.js` lists them. |
 | `GET /releases/<tag>` | A page for a person, with the files, their SHA-256, pictures of the app and the notes. The app opens it when it cannot install. |
 
-A tag looks like `v1.2.5`. The files of a published release never change: set `draft` to `true` first, which also hides the release from the app.
+A tag looks like `v1.2.5`. The files of a published release never change: set `draft` to `true` first, which also hides the release from the app, unless it is published on GitHub too.
 
 ## Releasing
 
