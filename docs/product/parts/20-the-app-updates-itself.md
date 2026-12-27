@@ -5,8 +5,8 @@
 **As** a player, **I want** the app to bring itself up to date, **so that** I do not have to find, download and replace a file after each release.
 
 **Rules**
-- **SU-1** At the start the app asks GitHub for the newest release of `runninghorseq/FugaPoeRedux`. If it is newer, the "Update" button shows. Drafts and pre-releases do not count.
-- **SU-2** The app installs only the file that `release.yml` makes: with that name, from that project, and with a SHA-256 from GitHub. For anything else, the button opens the page of the release, as before.
+- **SU-1** At the start the app asks the update server (`poeredux.fungamingvn.shop`, the releases in Cloudflare R2) for the newest release, and GitHub's `runninghorseq/FugaPoeRedux` when the server cannot be reached or has none. If it is newer, the "Update" button shows. Drafts and pre-releases do not count.
+- **SU-2** The app installs only the file that `scripts/build-release.sh` makes: with that name, from the source that answered (the server's `/download/` or that project on GitHub), and with the SHA-256 that this source computed from the uploaded bytes. For anything else, the button opens the page of the release, as before.
 - **SU-3** The download goes next to the program and is compared with the hash. A wrong one is deleted, and the program is not touched.
 - **SU-4** Nothing is downloaded or changed before the player says yes. The question names the size, and says that choices and backups stay.
 - **SU-5** The new program takes the name of the old one, so that shortcuts work. The old one is kept until the new one has started. If the new one cannot be put in place or started, the old one is put back.
@@ -16,11 +16,11 @@
 
 **Accepted when** *given* version 1.2.5 on Windows and a published 1.2.6, *when* the player clicks Update and says yes, *then* 1.2.6 runs with the same choices, and the old file is gone.
 
-**Decided** by the owner on 2026-12-23: updates come from the fork and not from upstream, whose releases do not have its changes.
+**Decided** by the owner on 2026-12-23: updates come from the fork and not from upstream, whose releases do not have its changes. On 2026-12-26: they come first from the project's own update server in R2 (`update-server/`), with GitHub as the fallback.
 
 **Built** on 2026-12-23, and not yet tried with a real release. Know this:
 - The first version with this feature must be downloaded by hand. The upstream app does not lead to the fork.
-- The hash finds a damaged download. It does not protect against someone who can publish releases of the fork: they decide what every player's app installs. Protect that GitHub account with two-factor login.
+- The hash finds a damaged download. It does not protect against someone who can publish releases of the fork or of the update server: they decide what every player's app installs. Protect that GitHub account with two-factor login, and keep the server's admin token (`POEREDUX_UPDATE_TOKEN`) secret: whoever has it can publish a release.
 - If a new version starts but then crashes, the player has to download the version before by hand.
 - Between two renames the program has no file under its own name. A power cut in that moment leaves only `PoeRedux.exe.old`.
 

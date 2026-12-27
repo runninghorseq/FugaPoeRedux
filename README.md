@@ -45,7 +45,7 @@ PoeRedux is not signed, so Windows does not know who made it:
 - SmartScreen may show **Windows protected your PC**. If the checksum matched, click **More info**, then **Run anyway**. If it did not, click **Don't run**.
 - An antivirus may stop a new version for a while, because few people have run it yet. Do not turn off your antivirus or Windows protection for PoeRedux. If the checksum matched, report the file to your antivirus as a false detection, or wait for a later version.
 
-When there is a new version, an **Update** button shows at the top. PoeRedux looks for one when it opens, and when you choose **Check for a new version** in the menu **…**. PoeRedux shows what is new and asks first, and **Hide this version** hides the button until the next one. It then downloads the new version from the same page, checks it, and starts again. Your choices and backups stay. If its folder cannot be changed, PoeRedux opens the page instead.
+When there is a new version, an **Update** button shows at the top. PoeRedux looks for one when it opens, and when you choose **Check for a new version** in the menu **…**. PoeRedux shows what is new and asks first, and **Hide this version** hides the button until the next one. It then downloads the new version from the PoeRedux update server, or from the Releases page when the server cannot be reached, checks it, and starts again. Your choices and backups stay. If its folder cannot be changed, PoeRedux opens the page instead.
 
 ## Using it
 
@@ -107,7 +107,7 @@ Deleting `PoeRedux.exe` alone leaves the game patched and the backups on the dis
 1. Close the game, open the menu **…** at the top right and choose **Remove PoeRedux's files…**. PoeRedux restores every install it has a backup of, one after the other. Then it asks before it deletes `%LOCALAPPDATA%\PoeRedux` with your choices, settings and logs, and closes.
 2. Delete `PoeRedux.exe`.
 
-If an install cannot be restored, PoeRedux says why and deletes nothing more: its backup may still be needed.
+If an install cannot be restored, PoeRedux says why and deletes nothing more: its backup may still be needed. If you deleted a game that was still patched, PoeRedux asks whether its backup can go.
 
 To do it by hand, click **Restore original** for each game and each install first. Only then delete `%LOCALAPPDATA%\PoeRedux` and the exe.
 

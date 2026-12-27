@@ -112,6 +112,50 @@ public sealed class SelfUpdateTests : IDisposable
         Assert.Null(Read("not json"));
     }
 
+    private const string ServerFile = "https://poeredux.fungamingvn.shop/download/v1.3.0/PoeRedux-v1.3.0-win-x64.exe";
+    private const string GitHubFile = $"https://github.com/{Owner}/{Repo}/releases/download/v1.3.0/PoeRedux-v1.3.0-win-x64.exe";
+
+    [Fact]
+    public void Each_source_offers_only_its_own_files() // SU-2
+    {
+        var server = GitHubUpdateChecker.Read(Release(url: ServerFile), "v1.2.4", GitHubUpdateChecker.ServerDownloads)!;
+        Assert.Equal(ServerFile, server.File?.Url);
+
+        Assert.Null(GitHubUpdateChecker.Read(Release(url: GitHubFile), "v1.2.4", GitHubUpdateChecker.ServerDownloads)!.File);
+        Assert.Null(Read(Release(url: ServerFile))!.File);
+        Assert.Null(GitHubUpdateChecker.Read(Release(url: "http://poeredux.fungamingvn.shop/download/v1.3.0/PoeRedux-v1.3.0-win-x64.exe"), "v1.2.4", GitHubUpdateChecker.ServerDownloads)!.File);
+    }
+
+    [Theory]
+    [InlineData(HttpStatusCode.OK, "v1.3.0", ServerFile, 1)] // the server answers, GitHub is not asked
+    [InlineData(HttpStatusCode.NotFound, "v1.3.1", GitHubFile, 2)] // the server has no release yet
+    [InlineData(HttpStatusCode.BadGateway, "v1.3.1", GitHubFile, 2)]
+    public async Task The_update_server_is_asked_first_and_GitHub_after_it(HttpStatusCode server, string latest, string file, int asked) // SU-1
+    {
+        var urls = new List<string>();
+        var http = new HttpClient(new Router(request =>
+        {
+            urls.Add(request.RequestUri!.ToString());
+            return request.RequestUri!.Host == "poeredux.fungamingvn.shop"
+                ? new(server) { Content = new StringContent(Release(url: ServerFile)) }
+                : new(HttpStatusCode.OK) { Content = new StringContent(Release("v1.3.1", url: GitHubFile.Replace("v1.3.0", "v1.3.1"))) };
+        }));
+
+        var update = (await GitHubUpdateChecker.CheckForUpdatesAsync(http, Owner, Repo, "v1.2.4"))!;
+
+        Assert.Equal(latest, update.LatestVersion);
+        Assert.Equal(file.Replace("v1.3.0", latest), update.File?.Url);
+        Assert.Equal(asked, urls.Count);
+        Assert.Equal("https://poeredux.fungamingvn.shop/v1/releases/latest", urls[0]);
+    }
+
+    [Fact]
+    public async Task No_answer_from_either_means_no_update() // SU-1
+    {
+        var http = new HttpClient(new Router(_ => throw new HttpRequestException("offline")));
+        Assert.Null(await GitHubUpdateChecker.CheckForUpdatesAsync(http, Owner, Repo, "v1.2.4"));
+    }
+
     [Fact]
     public async Task The_new_program_takes_the_name_of_the_old_one() // SU-3, SU-5
     {
@@ -273,6 +317,11 @@ public sealed class SelfUpdateTests : IDisposable
     private sealed class Server(Func<HttpResponseMessage> answer) : HttpMessageHandler
     {
         protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancel) => Task.FromResult(answer());
+    }
+
+    private sealed class Router(Func<HttpRequestMessage, HttpResponseMessage> answer) : HttpMessageHandler
+    {
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancel) => Task.FromResult(answer(request));
     }
 
     private sealed class FakeWindow(bool answer) : IWindowServices
