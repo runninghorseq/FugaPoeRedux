@@ -91,7 +91,7 @@ public abstract class ReleaseExe : IDisposable
     {
         Assert.True(process.CloseMainWindow());
         Assert.True(process.WaitForExit(TimeSpan.FromSeconds(15)), "The window was closed, but the process is still there. " + Said());
-        Assert.Equal(0, process.ExitCode);
+        Assert.True(process.ExitCode == 0, $"The exe ended with 0x{process.ExitCode:X8}. " + Said());
     }
 
     protected static string[] LogFiles() => Directory.Exists(Logs) ? Directory.GetFiles(Logs) : [];

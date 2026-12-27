@@ -9,7 +9,7 @@
 - **SU-2** The app installs only the file that `scripts/build-release.sh` makes: with that name, from the source that answered (the server's `/download/` or that project on GitHub), and with the SHA-256 that this source computed from the uploaded bytes. For anything else, the button opens the page of the release, as before.
 - **SU-3** The download goes next to the program and is compared with the hash. A wrong one is deleted, and the program is not touched.
 - **SU-4** Nothing is downloaded or changed before the player says yes. The question names the size, and says that choices and backups stay.
-- **SU-5** The new program takes the name of the old one, so that shortcuts work. The old one is kept until the new one has started. If the new one cannot be put in place or started, the old one is put back.
+- **SU-5** The new program takes the name of the old one, so that shortcuts work. The old one is kept until the new one has started. If the new one cannot be put in place or started, the old one is put back. A virus scanner can hold the download for a moment, so the renames are tried for up to 10 seconds.
 - **SU-6** It is not possible during an Apply or Restore. The choices and the window size are saved before the new program starts. Closing the window during a download is allowed and changes nothing.
 - **SU-7** After a failure the app says why, still works, and opens the page of the release.
 - **SU-8** The new program waits until the old one has closed. Without this, the rule of `one-window` would close both: the new one would show the old window and end.

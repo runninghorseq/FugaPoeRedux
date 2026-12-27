@@ -1838,7 +1838,7 @@ public partial class MainWindowViewModel : ObservableObject
             log.Line("downloaded, hash " + file.Sha256);
             IsDownloading = false;
             window.SaveState();
-            _updater.ReplaceAndStart();
+            await Task.Run(_updater.ReplaceAndStart);
             log.Line("started the new version");
             log.End(RunEnd.Done);
             IsBusy = false;

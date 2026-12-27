@@ -1,3 +1,4 @@
+using PoeRedux.Helpers;
 using System.Diagnostics;
 using System.Security.Cryptography;
 
@@ -20,6 +21,9 @@ public sealed class AppUpdater(string exe, HttpClient http, Action<string>? star
 
     // A server that stops sending must not keep the app waiting for ever.
     private static readonly TimeSpan Silence = TimeSpan.FromSeconds(30);
+
+    // A virus scanner opens a new program right after the download, and Windows does not rename it until that is done.
+    private static readonly TimeSpan Scan = TimeSpan.FromSeconds(10);
 
     private string New => exe + ".new";
     private string Old => exe + ".old";
@@ -81,20 +85,23 @@ public sealed class AppUpdater(string exe, HttpClient http, Action<string>? star
         }
     }
 
-    /// <summary>Puts the downloaded program in the place of this one and starts it. If that fails, this one is back in its place.</summary>
+    /// <summary>
+    /// Puts the downloaded program in the place of this one and starts it. If that fails, this one is back in its place.
+    /// It can wait for a virus scanner, so not on the thread of the window.
+    /// </summary>
     public void ReplaceAndStart()
     {
-        File.Delete(Old);
-        File.Move(exe, Old);
+        BusyFile.Try(() => File.Delete(Old), Scan);
+        BusyFile.Move(exe, Old, overwrite: false, Scan);
         try
         {
-            File.Move(New, exe);
+            BusyFile.Move(New, exe, overwrite: false, Scan);
             (start ?? Start)(exe);
         }
         catch
         {
             TryDelete(exe);
-            File.Move(Old, exe, overwrite: true);
+            BusyFile.Move(Old, exe, overwrite: true, Scan);
             TryDelete(New);
             throw;
         }

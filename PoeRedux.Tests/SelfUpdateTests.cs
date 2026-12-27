@@ -188,6 +188,34 @@ public sealed class SelfUpdateTests : IDisposable
     }
 
     [Fact]
+    public async Task A_virus_scanner_that_holds_the_download_is_waited_for() // SU-5
+    {
+        var updater = Updater(() => Ok(NewProgram));
+        await updater.DownloadAsync(FileOf(NewProgram), cancel: TestContext.Current.CancellationToken);
+
+        var replacing = Task.CompletedTask;
+        if (OperatingSystem.IsWindows())
+        {
+            using var held = File.OpenRead(_exe + ".new");
+            replacing = Task.Run(updater.ReplaceAndStart, TestContext.Current.CancellationToken);
+            await Task.Delay(400, TestContext.Current.CancellationToken);
+            Assert.False(replacing.IsCompleted);
+        }
+        else // an open file can be renamed there, but not one in a folder that nobody may change
+        {
+            var mode = File.GetUnixFileMode(_folder.FullName);
+            File.SetUnixFileMode(_folder.FullName, UnixFileMode.UserRead | UnixFileMode.UserExecute);
+            replacing = Task.Run(updater.ReplaceAndStart, TestContext.Current.CancellationToken);
+            await Task.Delay(400, TestContext.Current.CancellationToken);
+            File.SetUnixFileMode(_folder.FullName, mode);
+        }
+        await replacing;
+
+        Assert.Equal(NewProgram, File.ReadAllBytes(_exe));
+        Assert.Equal([_exe], _started);
+    }
+
+    [Fact]
     public async Task A_program_that_does_not_start_is_taken_back() // SU-5
     {
         var updater = Updater(() => Ok(NewProgram), _ => throw new InvalidOperationException("blocked"));
