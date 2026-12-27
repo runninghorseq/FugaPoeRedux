@@ -17,6 +17,9 @@ public sealed record InstallCheck(BackupStore Backup, int Replaced, PoeGame? Fil
 
     /// <summary>A hash of the game's own bundles, which only an update changes.</summary>
     public string? GameBundles { get; init; }
+
+    /// <summary>Another Windows account restored the game, and the backup that was here is gone (PE-8).</summary>
+    public bool RestoredElsewhere { get; init; }
 }
 
 public static class GameIndex
@@ -107,6 +110,7 @@ public static class GameIndex
         : ReadOnly(path, index =>
     {
         var backup = BackupStore.Open(game, path, index);
+        var restoredElsewhere = false;
         if (backup.ForgetReplacedLost(index))
         {
             if (backup.Entries.Count > 0)
@@ -114,7 +118,7 @@ public static class GameIndex
             else
                 backup.Delete();
         }
-        else if (backup.IsDone(index))
+        else if (backup.IsDone(index) || (restoredElsewhere = backup.IsRestoredElsewhere(index)))
         {
             backup.Delete();
             backup = BackupStore.Open(game, path, index);
@@ -124,6 +128,7 @@ public static class GameIndex
             StillPatched = backup.Entries.Count(e => e.Value.IsPatched && !e.Value.Lost && index.TryGetFile(e.Key, out var record) && PatchIndex.IsPatchedFile(record)),
             ReplacedBy = backup.WhoReplaced(index),
             GameBundles = BundleList.Fingerprint(index),
+            RestoredElsewhere = restoredElsewhere,
         };
     });
 

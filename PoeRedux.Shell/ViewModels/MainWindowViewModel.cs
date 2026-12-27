@@ -891,6 +891,11 @@ public partial class MainWindowViewModel : ObservableObject
                 _backup = found;
                 ShowBackup();
             }
+            if (check.RestoredElsewhere)
+            {
+                _settings.For(game).Applied = AppliedState.Of(path, []); // as after a Restore here (AS-5)
+                SaveSettings();
+            }
             FileGame = fileGame;
             (_lookedAt, State) = (changed, state);
             _replaced = state == InstallState.Known ? count : 0;

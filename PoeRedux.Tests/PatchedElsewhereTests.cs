@@ -61,6 +61,94 @@ public class PatchedElsewhereTests
         Assert.Equal("a", game.ReadText(A));
     }
 
+    private static void CopyFolder(string from, string to)
+    {
+        Directory.CreateDirectory(to);
+        foreach (var file in Directory.GetFiles(from))
+            File.Copy(file, Path.Combine(to, Path.GetFileName(file)));
+    }
+
+    private static void Write(TestGame game, string path, byte[] bytes) => GameIndex.Use(game.IndexPath, false, index =>
+    {
+        Assert.True(index.TryGetFile(path, out var record));
+        ((PatchIndex)index).PrepareWrites([record]);
+        record.Write(bytes);
+        index.Save();
+        return true;
+    });
+
+    // The other account has a copy of the backup folder, as with a backup-to-go, and restores with it.
+    private static void RestoreElsewhere(TestGame game)
+    {
+        var first = BackupStore.BackupDirectory;
+        CopyFolder(first, first + " of another account");
+        SwitchAccount();
+        game.Restore();
+        SwitchAccount(first);
+    }
+
+    [Fact]
+    public void A_restore_in_another_account_is_noticed() // PE-8
+    {
+        using var game = new TestGame(Files());
+        game.Apply(Append("1", A, B), new ObjectPatch("Metadata/PoeRedux/TestMarker", "object"));
+        RestoreElsewhere(game);
+        var before = game.Snapshot();
+        Assert.NotNull(game.Backup);
+
+        var check = GameIndex.Check(game.IndexPath, PoeGame.PoE1);
+
+        Assert.Equal((true, InstallState.Known, 0, 0), (check.RestoredElsewhere, check.State, check.Backup.PatchedCount, check.Replaced));
+        Assert.Null(game.Backup);
+        Assert.Equal(before, game.Snapshot()); // it only reads the game
+        Assert.False(GameIndex.Check(game.IndexPath, PoeGame.PoE1).RestoredElsewhere);
+        game.Apply(Append("2", A));
+        game.Restore();
+        Assert.Equal(("a", "b"), (game.ReadText(A), game.ReadText(B)));
+    }
+
+    [Fact]
+    public void A_backup_of_a_patched_game_never_goes_away() // PE-8
+    {
+        using var game = new TestGame(Files());
+        game.Apply(Append("1", A, B));
+        Assert.False(GameIndex.Check(game.IndexPath, PoeGame.PoE1).RestoredElsewhere);
+
+        // As a version without marks leaves it: the mark says "restored", and a file is patched.
+        foreach (var path in new[] { A, B })
+        {
+            var original = game.ReadText(path)![..1];
+            Write(game, path, Text(original));
+            Write(game, InstallMark.Path, Text("PoeRedux restored"));
+
+            Assert.False(GameIndex.Check(game.IndexPath, PoeGame.PoE1).RestoredElsewhere);
+
+            Assert.Equal(2, game.Backup!.PatchedCount);
+            Write(game, path, Text(original + "1"));
+        }
+        game.Restore();
+        Assert.Equal(("a", "b"), (game.ReadText(A), game.ReadText(B)));
+    }
+
+    [Fact]
+    public void Lost_files_that_another_account_restored_are_forgotten() // PE-8
+    {
+        using var game = new TestGame(Files());
+        game.Apply(Append("1", A));
+        var first = BackupStore.BackupDirectory;
+        CopyFolder(first, first + " of another account");
+        game.Backup!.DeleteOriginals();
+        SwitchAccount();
+        game.Restore();
+        SwitchAccount(first);
+
+        GameIndex.Check(game.IndexPath, PoeGame.PoE1);
+
+        Assert.Null(game.Backup);
+        game.Apply(Append("2", A));
+        Assert.Equal("a2", game.ReadText(A));
+    }
+
     [Fact]
     public void Verified_files_can_be_patched() // PE-5
     {

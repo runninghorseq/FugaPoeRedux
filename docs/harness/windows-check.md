@@ -106,7 +106,7 @@ Both accounts must reach the files, so nothing may be on the desktop or in the d
 | `patched-elsewhere` | Second | Start the exe, choose the game file in the copy, and switch on a patch | "This game is patched, but its backup is not in this Windows account." **Apply** and **Restore original** are off, and there is a button **Use a copy…** |
 | `backup-to-go` | Second | Click **Use a copy…** and close the dialog without choosing a file. Click it again and choose the copy | The first time nothing changes. The second time: "The backup is here again. Restore original works now". Write down how long it took |
 | `backup-to-go` | Second | Click **Restore original** | "Restored … files", with none damaged or still patched. Write down the number: it must be the number of originals in the copy |
-| `patched-elsewhere` | First | Start the exe and look at the path. Click **Restore original** | Before the click it still says that files are patched: this account does not know yet that the other one restored. After it: "The patches are out of the game" |
+| `patched-elsewhere` | First | Start the exe and look at the path | After a moment, "Game files untouched": it noticed that the other account restored. **Restore original** is off |
 
 If the second account is not allowed to write to the copy of the game, write down what the status bar says. Then click **Restore original** in the first account.
 
