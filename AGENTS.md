@@ -40,7 +40,7 @@ On Windows the tests use the real `oo2core.dll`. There is no Oodle for macOS and
 
 - Never run Apply, Restore or Delete backup on a real game install unless the user asks for it. Use a copy.
 - Never touch `%LOCALAPPDATA%\PoeRedux`. Its backups can be the only way to undo a patch. Tests and scripts that write call `AppFolder.StayOut` first; after it, setting a path to that folder throws. Do not work around it.
-- Pushing a `v*.*.*` tag builds a release as a draft, and the owner publishes it by hand. Push one only when the user asks. Before it, set `Version` in `PoeRedux.Shell.csproj`, run `dotnet run scripts/release.cs -- --collect 1.2.5`, which moves `docs/changes` into `CHANGELOG.md`, and then `dotnet run scripts/release.cs -- v1.2.5 artifacts/notes.md` with the new tag.
+- Pushing a `v*.*.*` tag builds a release as a draft, on GitHub and on the update server, and the owner publishes it by hand in both (`update-server/admin.sh publish <tag>`). Push one only when the user asks. Before it, set `Version` in `PoeRedux.Shell.csproj`, run `dotnet run scripts/release.cs -- --collect 1.2.5`, which moves `docs/changes` into `CHANGELOG.md`, and then `dotnet run scripts/release.cs -- v1.2.5 artifacts/notes.md` with the new tag.
 
 ## Invariants
 
@@ -67,7 +67,7 @@ Patches:
 Build:
 
 - Release is fully trimmed. JSON goes through a source-generated context or `JsonNode`, never reflection. Debug does not show trimming faults. `ReleaseExeTests` starts the release exe on GitHub on every push.
-- `AppUpdater` installs only the asset that `scripts/build-release.sh` makes, with the hash GitHub gives. Keep its name `PoeRedux-<tag>-win-x64.exe` in both places.
+- `AppUpdater` installs only the asset that `scripts/build-release.sh` makes, from the source that answered and with the hash that source gives: the update server (`update-server/`, asked first) or GitHub. Keep its name `PoeRedux-<tag>-win-x64.exe` in all three places.
 - Keep `CETCompat` false and `AssemblyName` `PoeRedux`; the project file says why.
 
 ## Adding a patch
