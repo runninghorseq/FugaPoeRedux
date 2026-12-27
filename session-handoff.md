@@ -8,14 +8,14 @@ What is in progress, what comes next and what belongs to no single feature. What
 
 ## Next
 
-1. Follow "Build order" in `docs/product/requirements.md`. It starts with a test on Windows by the owner: first `docs/harness/windows-check.md` on a copy of a game, then rounds 3 to 7 of `docs/harness/play-check.md`.
+1. Follow "Build order" in `docs/product/requirements.md`. It starts with a test on Windows by the owner. On 2026-12-27 they reported that Apply, the progress on the taskbar, Cancel and Restore work on copies of both games; the other lines of `docs/harness/windows-check.md` are open. Then come rounds 3 to 7 of `docs/harness/play-check.md`.
 2. Look at the newest run of `check.yml` on GitHub. It is the test with the real Oodle, and it must pass before a release.
 3. Approve or change the priorities in `docs/product/roadmap.md`, and settle whether it is for this fork or for upstream. The `planned` features are proposals.
 4. All open checks: `grep -h '"open"' docs/features/*.json`.
 
 ## Not checked
 
-- All 18 patches, and Apply and Restore on a real install: they stay `unverified` until the owner walks through `docs/harness/play-check.md`, PoE 2 first. Seen in PoE 2 on 2026-12-23, outside the rounds: Camera, Minimap, Monster Life Bars and Screen Filters. The owner also reported the eleven patches of rounds 1 and 2 as right that day, but on a game that an earlier version had patched at 09:45, with other patches on too. On 2026-12-24 a later build, most likely a8bdcf8, applied 17 patches at once to that game (all but Black Screen, with no unique selected), and the game started the next day. What the patches look like there is not reported yet. Next: ask the owner what they see, then Restore on a real install, which nobody has tried with a later build.
+- All 18 patches, and Apply and Restore on a real install: they stay `unverified` until the owner walks through `docs/harness/play-check.md`, PoE 2 first. Seen in PoE 2 on 2026-12-23, outside the rounds: Camera, Minimap, Monster Life Bars and Screen Filters. The owner also reported the eleven patches of rounds 1 and 2 as right that day, but on a game that an earlier version had patched at 09:45, with other patches on too. On 2026-12-24 a later build, most likely a8bdcf8, applied 17 patches at once to that game (all but Black Screen, with no unique selected), and the game started the next day. What the patches look like there is not reported yet. Restore worked on copies of both games on 2026-12-27 (14ae379). Next: ask the owner what they see in the game.
 - A real `Content.ggpk`. The tests use a small generated one, and cannot tell whether the game accepts a patched one. PoE 2 does (2026-12-23); PoE 1 is open.
 
 ## Known faults

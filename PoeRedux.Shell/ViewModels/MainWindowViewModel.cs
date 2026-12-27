@@ -504,6 +504,7 @@ public partial class MainWindowViewModel : ObservableObject
     public static readonly Phrase TakeOutText = " " + T("To take patches out, click Restore original.");
     public static readonly Phrase NothingToRestoreText = T("There is nothing to restore.");
     public static readonly Phrase NoBackupText = T("There is no backup for this game file.");
+    public static readonly Phrase NotReadYetText = T("PoeRedux must read the game first, because this backup may belong to another install. If it cannot, verify the game files in your launcher.");
 
     /// <summary>The tooltip of Apply: while it is off, the first reason that holds (WO-2, WO-3), else null.</summary>
     public string? ApplyTip => CanApply() ? null
@@ -521,6 +522,7 @@ public partial class MainWindowViewModel : ObservableObject
 
     /// <summary>The tooltip of Delete backup: what it does, or while it is off, why (WO-2).</summary>
     public string DeleteTip => State == InstallState.Unfinished && !IsBusy && !IsSearching ? UnfinishedRunException.Text
+        : CanUseBackup() && MayBeOfAnother ? NotReadYetText
         : MenuTip(BackupBytes > 0 ? T($"Deletes the originals and frees {SizeOf(BackupBytes)}. Restore original will no longer work.")
             : T("Deletes the originals. Restore original will no longer work."), needsBackup: true);
 
@@ -795,7 +797,10 @@ public partial class MainWindowViewModel : ObservableObject
         try
         {
             var path = GamePath.Trim();
+            var before = _backup;
             _backup = GameIndex.IsSupported(path) ? BackupStore.Find(Game, path) : null;
+            if (before is not null)
+                _backup?.KeepInstallOf(before, path); // the game was read already
             ShowBackup();
         }
         catch (Exception e) when (e is IOException or InvalidDataException or UnauthorizedAccessException or System.Text.Json.JsonException)
@@ -814,6 +819,7 @@ public partial class MainWindowViewModel : ObservableObject
         LostFiles = _backup?.LostCount ?? 0;
         MissingFiles = _backup?.MissingCount ?? 0;
         OnPropertyChanged(nameof(HasUsableBackup));
+        DeleteBackupCommand.NotifyCanExecuteChanged(); // the same numbers can be of a backup that is known now
         BackupBytes = _backup?.ArchiveBytes() ?? 0;
         LastApplied = _backup?.LastApplied?.ToLocalTime();
         ShowLastCheck();
@@ -1474,7 +1480,11 @@ public partial class MainWindowViewModel : ObservableObject
     // The rounds of a search need the backup.
     private bool CanUseBackup() => CanChoose && HasBackup;
 
-    private bool CanDeleteBackup() => CanUseBackup() && State != InstallState.Unfinished;
+    private bool CanDeleteBackup() => CanUseBackup() && State != InstallState.Unfinished && !MayBeOfAnother;
+
+    // A list rebuilt without its game file is shown for any install (BR-2). Until the game was read, it may have the only
+    // originals of another one (BI-6).
+    private bool MayBeOfAnother => _backup is { Install: null };
 
     private static Phrase SizeOf(long bytes) => bytes >= 1L << 30 ? T($"{bytes / (double)(1L << 30):0.0} GB")
         : bytes >= 1L << 20 ? T($"{bytes / (double)(1L << 20):0} MB")
@@ -1500,6 +1510,8 @@ public partial class MainWindowViewModel : ObservableObject
         if (!confirmed)
             return;
         await _replacedCheck; // it may save the backup list
+        if (!CanDeleteBackup())
+            return; // the tooltip says why
         try
         {
             _backup?.DeleteOriginals();

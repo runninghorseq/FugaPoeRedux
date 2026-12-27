@@ -81,7 +81,7 @@ The first two are small, need no game to test, and occur together: "All on" for 
 - **LC-1** The README gets a section "Removing PoeRedux": restore each game, then delete the exe and `%LOCALAPPDATA%\PoeRedux`, in that order. This can be done at once, before the rest.
 - **LC-2** The app offers "Remove PoeRedux's files". It lists each install that is still patched, and restores them one after the other.
 - **LC-3** Backups are deleted only for installs whose Restore succeeded. If one fails, its backup, the settings and the logs stay, and the app says which one it was.
-- **LC-4** Settings and logs are deleted last, after a question that names the folder.
+- **LC-4** Settings and logs are deleted last, after a question that names the folder. So are the journals of unfinished runs (WI-3), but not while a game that is there still has to be repaired with one.
 - **LC-5** It does not delete the exe, and says so.
 - **LC-6** If shortcuts that PoeRedux made are on the desktop, the same question names them, because they would open nothing any more. It does not delete them.
 

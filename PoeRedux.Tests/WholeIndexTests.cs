@@ -456,6 +456,54 @@ public sealed class WholeIndexTests : IDisposable
     }
 
     [Fact]
+    public void Removing_PoeRedux_takes_old_journals_along() // LC-4
+    {
+        AsArchive = true;
+        using var game = new TestGame(Files());
+        game.Apply(Append("1", A));
+        StopAt(0);
+        Assert.Throws<CrashException>(() => game.Apply(Append("2", A, C)));
+        HeldStream.BeforeWrite = null;
+        var journal = Journal(game);
+        game.Move(); // nothing was written yet, so the journal fits no game any more
+        game.Apply(Append("3", A));
+        game.Restore();
+        Assert.True(File.Exists(journal));
+        UseFolder();
+
+        Assert.Empty(Removal.DeleteFiles());
+
+        Assert.False(File.Exists(journal));
+        Assert.False(Directory.Exists(BackupStore.BackupDirectory));
+    }
+
+    [Fact]
+    public void Removing_PoeRedux_keeps_the_journal_of_a_game_that_needs_it() // LC-3
+    {
+        AsArchive = true;
+        using var game = new TestGame(Files());
+        game.Apply(Append("1", A));
+        StopAt(2);
+        Assert.Throws<CrashException>(() => game.Apply(Append("2", A, C)));
+        HeldStream.BeforeWrite = null;
+        foreach (var file in Directory.GetFiles(BackupStore.BackupDirectory, "poe1.*")) // the player deleted them by hand
+            File.Delete(file);
+        UseFolder();
+
+        Assert.Throws<UnfinishedRunException>(() => Removal.DeleteFiles());
+
+        Assert.True(UnfinishedRun.Repair(game.IndexPath));
+        Assert.Equal(["a2", "b", LongC + "2"], Texts(game));
+        Assert.Empty(Removal.DeleteFiles());
+    }
+
+    private static void UseFolder()
+    {
+        var folder = Path.GetDirectoryName(BackupStore.BackupDirectory)!;
+        (AppSettings.FilePath, RunLog.LogDirectory) = (Path.Combine(folder, "settings.json"), Path.Combine(folder, "Logs"));
+    }
+
+    [Fact]
     public void A_game_that_cannot_be_read_after_all_is_reported() // WI-5
     {
         using var game = new TestGame(Files());

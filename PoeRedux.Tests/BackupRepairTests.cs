@@ -308,6 +308,62 @@ public class BackupRepairTests
         Assert.Equal(answer ? ("a", "b", "c") : ("a1", "b1", "c"), Texts(game));
     }
 
+    [Theory]
+    [InlineData("damaged")]
+    [InlineData("gone")]
+    [InlineData("failed run")]
+    public async Task Delete_backup_stays_off_while_the_game_cannot_be_read(string fault) // BI-6
+    {
+        using var one = new TestGame(Files());
+        using var two = TestGame.Beside(one, Files());
+        one.Apply(Append("1", A));
+        BreakBoth();
+        if (fault == "gone")
+            File.Delete(two.IndexPath);
+        else
+            File.WriteAllBytes(two.IndexPath, new byte[100]);
+        var (window, asked) = Open(two, answer: true);
+        await window.InstallCheck;
+        if (fault == "failed run")
+        {
+            await window.ApplyCommand.ExecuteAsync(null);
+            Assert.Equal("error", window.StatusKind);
+        }
+
+        Assert.False(window.DeleteBackupCommand.CanExecute(null));
+        Assert.Equal(MainWindowViewModel.NotReadYetText, window.DeleteTip);
+        await window.DeleteBackupCommand.ExecuteAsync(null); // as a click just before it went off
+
+        Assert.NotEmpty(Directory.GetFiles(BackupStore.BackupDirectory, "poe1*.zip"));
+        one.Restore();
+        Assert.Equal(("a", "b", "c"), Texts(one));
+    }
+
+    [Fact]
+    public async Task Delete_backup_works_once_the_game_was_read() // BI-6, BR-2
+    {
+        using var game = new TestGame(Files());
+        game.Apply(Append("1", A));
+        BreakBoth();
+        var (window, asked) = Open(game, answer: true);
+        await window.InstallCheck;
+        Assert.True(window.DeleteBackupCommand.CanExecute(null));
+
+        // A run that fails before it saves the list does not make the backup unknown again.
+        using (new FileStream(game.IndexPath, FileMode.Open, FileAccess.Read, FileShare.None))
+            await window.ApplyCommand.ExecuteAsync(null);
+        Assert.Equal("error", window.StatusKind);
+        Assert.Null(game.Backup!.Install);
+        Assert.True(window.DeleteBackupCommand.CanExecute(null));
+
+        await window.DeleteBackupCommand.ExecuteAsync(null);
+
+        Assert.Single(asked);
+        Assert.Equal("success", window.StatusKind);
+        Assert.Empty(Directory.GetFiles(BackupStore.BackupDirectory, "poe1*.zip"));
+        Assert.Equal(1, game.Backup!.LostCount);
+    }
+
     [Fact]
     public async Task Restore_from_the_previous_list_does_not_ask() // BR-1, BR-3
     {
