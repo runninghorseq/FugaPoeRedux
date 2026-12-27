@@ -42,6 +42,7 @@
 - **BI-3** An existing backup without an install is given to the selected install only if at least one file it lists as patched still comes from PoeRedux's bundles there. Otherwise it is kept, and not used.
 - **BI-4** When no backup matches the path, but one exists whose game file is gone, the game may have moved. If BI-3 also holds, the app uses that backup and records the new path.
 - **BI-5** No backup is deleted except by Restore or Delete backup on its own install.
+- **BI-6** A rebuilt list may not name its game file (BR-2). Delete backup is off for such a backup until the app has read the chosen game and found the backup's bytes in it. The tooltip says so.
 
 **Accepted when**
 - *Given* two patched installs, *when* one is restored, *then* it holds its originals, and the other keeps its patches and can still be restored.
@@ -103,6 +104,7 @@
 - Without a previous list, a damaged one counted as damaged only once. Now the renamed file says so at each start until a new list is saved.
 - An archive whose list could not be saved is deleted. One that a power cut left without a list is not used for a game that is marked as restored.
 - Files that PoeRedux added are known by their place, also when a rebuilt list lacks them.
+- On 2026-12-27: with a rebuilt list that does not name its game file, Delete backup on an install that could not be read deleted the originals of the other one. It is off now until the game was read (BI-6).
 
 **Accepted when**
 - *Given* a damaged list and a good previous one, *when* the app opens, *then* Restore is on and returns every original.

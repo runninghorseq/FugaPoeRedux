@@ -136,6 +136,16 @@ public sealed class BackupStore
     public string? Install { get; private set; }
 
     /// <summary>
+    /// Takes over what <paramref name="before"/>, an earlier read of the same backup, found out from the game at
+    /// <paramref name="install"/>: that it is the one this backup belongs to. A rebuilt list does not say so until it is saved.
+    /// </summary>
+    public void KeepInstallOf(BackupStore before, string install)
+    {
+        if (Install is null && before.Install is { } known && before.Game == Game && before._folder == _folder && SameFile(known, install))
+            Install = known;
+    }
+
+    /// <summary>
     /// The number that the game's <see cref="InstallMark"/> names this backup by, or null when it never wrote one. It is
     /// random, so that two accounts never use the same.
     /// </summary>
