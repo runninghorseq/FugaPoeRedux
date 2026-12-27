@@ -11,17 +11,19 @@ using System.Text;
 namespace PoeRedux.Tests;
 
 /// <summary>
-/// Answers as GitHub does for the newest release and its program. It is a proxy: a program that is started with
-/// <see cref="Proxy"/> in HTTPS_PROXY asks it instead of GitHub, and nothing else on the PC does.
+/// Answers as the update server and GitHub do for the newest release and its program. It is a proxy: a program that is started
+/// with <see cref="Proxy"/> in HTTPS_PROXY asks it instead of them, and nothing else on the PC does.
 /// </summary>
-internal sealed class FakeGitHub : IDisposable
+internal sealed class FakeReleases : IDisposable
 {
     private const string Project = $"{GitHubUpdateChecker.Owner}/{GitHubUpdateChecker.Repository}";
+
+    private static readonly string Server = new Uri(GitHubUpdateChecker.UpdateServer).Host;
 
     private readonly TcpListener _listener = new(IPAddress.Loopback, 0);
     private readonly CancellationTokenSource _stop = new();
 
-    public FakeGitHub()
+    public FakeReleases()
     {
         Certificate = MakeCertificate();
         _listener.Start();
@@ -36,6 +38,9 @@ internal sealed class FakeGitHub : IDisposable
     /// <summary>The newest release, such as "v1.2.5".</summary>
     public string Tag { get; set; } = "v0.0.1";
 
+    /// <summary>Whether the update server has the release. Otherwise only GitHub does.</summary>
+    public bool OnServer { get; set; } = true;
+
     /// <summary>What the release says about its program.</summary>
     public byte[] Program { get; set; } = [];
 
@@ -45,13 +50,14 @@ internal sealed class FakeGitHub : IDisposable
     /// <summary>What was asked for, for the message of a test that fails.</summary>
     public ConcurrentQueue<string> Asked { get; } = new();
 
-    private string DownloadPath => $"/{Project}/releases/download/{Tag}/PoeRedux-{Tag}-win-x64.exe";
+    private string DownloadUrl => (OnServer ? GitHubUpdateChecker.ServerDownloads : GitHubUpdateChecker.GitHubDownloads(GitHubUpdateChecker.Owner, GitHubUpdateChecker.Repository))
+        + $"{Tag}/PoeRedux-{Tag}-win-x64.exe";
 
     // The page of the release is a file that is not there, so that no browser opens after a failure.
     private string Release => $$"""
         {"tag_name":"{{Tag}}","html_url":"no-such-page.poeredux","prerelease":false,"body":"## What's new\n\n- **Rehearsal**: A made-up release.",
         "assets":[{"name":"PoeRedux-{{Tag}}-win-x64.exe","size":{{Program.Length}},"digest":"sha256:{{Convert.ToHexStringLower(SHA256.HashData(Program))}}",
-        "browser_download_url":"https://github.com{{DownloadPath}}"}]}
+        "browser_download_url":"{{DownloadUrl}}"}]}
         """;
 
     private static X509Certificate2 MakeCertificate()
@@ -59,6 +65,7 @@ internal sealed class FakeGitHub : IDisposable
         using var key = RSA.Create(2048);
         var request = new CertificateRequest("CN=PoeRedux test", key, HashAlgorithmName.SHA256, RSASignaturePadding.Pkcs1);
         var names = new SubjectAlternativeNameBuilder();
+        names.AddDnsName(Server);
         names.AddDnsName("api.github.com");
         names.AddDnsName("github.com");
         request.CertificateExtensions.Add(names.Build());
@@ -92,12 +99,9 @@ internal sealed class FakeGitHub : IDisposable
                 var host = target.Split(' ')[1].Split(':')[0];
                 var path = (await ReadHeadAsync(secure)).Split(' ')[1];
                 Asked.Enqueue(host + path);
-                var body = (host + path) switch
-                {
-                    "api.github.com/repos/" + Project + "/releases/latest" => Encoding.UTF8.GetBytes(Release),
-                    var asked when asked == "github.com" + DownloadPath => Sent ?? Program,
-                    _ => null,
-                };
+                var latest = OnServer ? Server + "/v1/releases/latest" : $"api.github.com/repos/{Project}/releases/latest";
+                var body = host + path == latest ? Encoding.UTF8.GetBytes(Release)
+                    : "https://" + host + path == DownloadUrl ? Sent ?? Program : null;
                 var head = $"HTTP/1.1 {(body is null ? "404 Not Found" : "200 OK")}\r\nContent-Length: {body?.Length ?? 0}\r\nConnection: close\r\n\r\n";
                 await secure.WriteAsync(Encoding.ASCII.GetBytes(head), _stop.Token);
                 if (body is not null)

@@ -498,7 +498,7 @@ public sealed class ReleaseWindowTests : ReleaseExe
         NoCrash();
     }
 
-    /// <summary>The release exe in a folder of its own, where an update can replace it, and a GitHub with a newer release.</summary>
+    /// <summary>The release exe in a folder of its own, where an update can replace it, and a server with a newer release.</summary>
     private sealed class Updatable : IDisposable
     {
         private readonly DirectoryInfo _folder = Directory.CreateTempSubdirectory("poeredux-updated-");
@@ -509,17 +509,17 @@ public sealed class ReleaseWindowTests : ReleaseExe
             Path = System.IO.Path.Combine(_folder.FullName, "PoeRedux.exe");
             Old = File.ReadAllBytes(Exe!);
             File.WriteAllBytes(Path, Old);
-            GitHub = new FakeGitHub { Tag = "v99.0.1", Program = [.. Old, .. "newer"u8] }; // Windows ignores what is after the end of a program
+            Releases = new FakeReleases { Tag = "v99.0.1", Program = [.. Old, .. "newer"u8] }; // Windows ignores what is after the end of a program
             _trusted.Open(OpenFlags.ReadWrite);
-            _trusted.Add(GitHub.Certificate);
+            _trusted.Add(Releases.Certificate);
         }
 
         public string Path { get; }
         public byte[] Old { get; }
-        public FakeGitHub GitHub { get; }
+        public FakeReleases Releases { get; }
 
         // The new program is started by the old one and gets this from it.
-        public ProcessStartInfo Info => new(Path) { Environment = { ["HTTPS_PROXY"] = GitHub.Proxy } };
+        public ProcessStartInfo Info => new(Path) { Environment = { ["HTTPS_PROXY"] = Releases.Proxy } };
 
         public string[] Files => [.. _folder.GetFiles().Select(f => f.Name).Order(StringComparer.Ordinal)];
 
@@ -552,9 +552,9 @@ public sealed class ReleaseWindowTests : ReleaseExe
                     left.Kill();
                     left.WaitForExit();
                 }
-            _trusted.Remove(GitHub.Certificate);
+            _trusted.Remove(Releases.Certificate);
             _trusted.Dispose();
-            GitHub.Dispose();
+            Releases.Dispose();
             BusyFile.Try(() => _folder.Delete(true), BusyFile.RunPatience); // Windows can hold a program for a moment after its end
         }
     }
@@ -568,12 +568,12 @@ public sealed class ReleaseWindowTests : ReleaseExe
         Do("click", "Update");
         Assert.True(old.WaitForExit(TimeSpan.FromSeconds(60)), "The old program did not end. " + Said());
         Assert.Equal(0, old.ExitCode);
-        app.GitHub.Tag = "v99.0.0"; // the new program has the version of the old one, and would ask to update again
+        app.Releases.Tag = "v99.0.0"; // the new program has the version of the old one, and would ask to update again
 
         Process? started = null;
         WaitFor(() => (started ??= app.Running(old.Id)) is not null, "the new program runs");
         var process = Look(Own(started!));
-        Assert.Equal(app.GitHub.Program, File.ReadAllBytes(app.Path));
+        Assert.Equal(app.Releases.Program, File.ReadAllBytes(app.Path));
         WaitFor(() => app.Files is ["PoeRedux.exe"], "only the new program is there");
         Assert.True(Ended("update", "Done"), Said());
 
@@ -584,17 +584,21 @@ public sealed class ReleaseWindowTests : ReleaseExe
         NoCrash();
     }
 
-    [Fact]
-    public void It_updates_itself_with_one_click() // UC-16
+    [Theory]
+    [InlineData(true)] // from the update server
+    [InlineData(false)] // which has no release, so from GitHub
+    public void It_updates_itself_with_one_click(bool server) // UC-16
     {
         Prepare();
         using var game = Game();
         Save(game, _ => { });
         using var app = new Updatable();
+        app.Releases.OnServer = server;
         var process = Look(Start(app.Info));
 
         Do("on", "Use Monster Life Bars"); // right before: the update must save it (SU-6)
         UpdateAndApply(app, process, game);
+        Assert.Equal(!server, app.Releases.Asked.Any(a => a.Contains("github.com", StringComparison.Ordinal)));
     }
 
     // In the test above the old program is gone before the new one asks for it, so there this fault does not show.
@@ -624,11 +628,11 @@ public sealed class ReleaseWindowTests : ReleaseExe
         using var game = Game();
         Save(game, s => s.Selected = ["monster-hp"]);
         using var app = new Updatable();
-        var good = app.GitHub.Program;
+        var good = app.Releases.Program;
         if (whole)
-            app.GitHub.Program = [.. Enumerable.Repeat((byte)'x', 5000)];
+            app.Releases.Program = [.. Enumerable.Repeat((byte)'x', 5000)];
         else
-            app.GitHub.Sent = [.. good[..^1], (byte)'?'];
+            app.Releases.Sent = [.. good[..^1], (byte)'?'];
         var process = Look(Start(app.Info));
 
         Do("click", "Update 99.0.1");
@@ -639,7 +643,7 @@ public sealed class ReleaseWindowTests : ReleaseExe
         Assert.False(process.HasExited);
 
         // The same window can still do it, once the release is right. It asks for the release only at the start and in the menu.
-        (app.GitHub.Program, app.GitHub.Sent) = (good, null);
+        (app.Releases.Program, app.Releases.Sent) = (good, null);
         if (whole)
         {
             Close(process);

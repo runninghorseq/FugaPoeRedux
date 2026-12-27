@@ -46,23 +46,23 @@ public sealed class SelfUpdateTests : IDisposable
 
     private static GitHubUpdateChecker.UpdateInfo? Read(string json) => GitHubUpdateChecker.Read(json, "v1.2.4", Owner, Repo);
 
-    // ReleaseWindowTests gives the release exe this server on Windows. Here everybody can see that it answers as GitHub does.
-    [Fact]
-    public async Task The_stand_in_for_GitHub_gives_a_release_that_can_be_installed()
+    // ReleaseWindowTests gives the release exe these answers on Windows. Here everybody can see that the app takes them.
+    [Theory, InlineData(true), InlineData(false)]
+    public async Task The_stand_in_gives_a_release_that_can_be_installed(bool server)
     {
-        using var github = new FakeGitHub { Tag = "v1.3.0", Program = NewProgram };
+        using var releases = new FakeReleases { Tag = "v1.3.0", Program = NewProgram, OnServer = server };
         using var http = new HttpClient(new HttpClientHandler
         {
-            Proxy = new WebProxy(github.Proxy),
-            ServerCertificateCustomValidationCallback = (_, certificate, _, _) => certificate!.Thumbprint == github.Certificate.Thumbprint,
+            Proxy = new WebProxy(releases.Proxy),
+            ServerCertificateCustomValidationCallback = (_, certificate, _, _) => certificate!.Thumbprint == releases.Certificate.Thumbprint,
         });
-        var json = await http.GetStringAsync($"https://api.github.com/repos/{GitHubUpdateChecker.Owner}/{GitHubUpdateChecker.Repository}/releases/latest", TestContext.Current.CancellationToken);
-        var file = GitHubUpdateChecker.Read(json, "v1.2.4", GitHubUpdateChecker.Owner, GitHubUpdateChecker.Repository)!.File!;
+        var file = (await GitHubUpdateChecker.CheckForUpdatesAsync(http, GitHubUpdateChecker.Owner, GitHubUpdateChecker.Repository, "v1.2.4"))!.File!;
+        Assert.StartsWith(server ? GitHubUpdateChecker.UpdateServer : "https://github.com/", file.Url, StringComparison.Ordinal);
         var updater = new AppUpdater(_exe, http, _started.Add);
 
-        github.Sent = [.. NewProgram.Reverse()];
+        releases.Sent = [.. NewProgram.Reverse()];
         await Assert.ThrowsAsync<InvalidDataException>(() => updater.DownloadAsync(file, cancel: TestContext.Current.CancellationToken));
-        github.Sent = null;
+        releases.Sent = null;
         await updater.DownloadAsync(file, cancel: TestContext.Current.CancellationToken);
         updater.ReplaceAndStart();
 

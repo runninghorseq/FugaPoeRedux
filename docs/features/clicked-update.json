@@ -3,7 +3,7 @@
   "name": "Let the release exe replace itself",
   "files": [
     "PoeRedux.Tests/ReleaseWindowTests.cs",
-    "PoeRedux.Tests/FakeGitHub.cs"
+    "PoeRedux.Tests/FakeReleases.cs"
   ],
   "status": "unverified",
   "priority": "next",
@@ -11,5 +11,5 @@
   "spec": "docs/product/parts/04-around-the-game-file.md",
   "verify": "The job release-exe on GitHub for UC-16 to UC-18. Then faults on purpose, which it must catch.",
   "evidence": null,
-  "notes": "`FakeGitHub` is a proxy: the exe gets it in HTTPS_PROXY, so the app needs no way to name another server. Its certificate is trusted by the whole PC during the test, which is why this may run only on the PC that GitHub makes for one check."
+  "notes": "`FakeReleases` is a proxy: the exe gets it in HTTPS_PROXY, so the app needs no way to name another server. Its certificate is trusted by the whole PC during the test, which is why this may run only on the PC that GitHub makes for one check."
 }
