@@ -1,1 +1,0 @@
-- **Cancel**: An Apply or Restore can be stopped. The game stays as it was before. Closing the window during a run asks whether to stop it.

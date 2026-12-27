@@ -1,1 +1,0 @@
-- **Game updates**: When the app opens, it says if the game replaced patched files.

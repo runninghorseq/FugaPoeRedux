@@ -1,1 +1,0 @@
-- **All on**: It no longer turns on Black Screen.

@@ -1,1 +1,0 @@
-- **Security programs**: If an antivirus blocks PoeRedux or a game file, the app says where to look, and no longer says to download it again.

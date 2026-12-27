@@ -1,1 +1,0 @@
-- **Hide only**: Effects and Particles can also hide just the folders you choose, such as those of one skill, and leave everything else.

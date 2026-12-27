@@ -1,1 +1,0 @@
-- **Vietnamese**: PoeRedux speaks English and Vietnamese. EN and VI at the top change every text at once. Names from the game, the log and the bug report stay as they are.
