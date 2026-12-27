@@ -344,6 +344,15 @@ function json(value, status = 200, headers = {}) {
 
 // --- the page of a release -----------------------------------------------
 
+// Pictures of the app, in public/images. They are deployed with the Worker, not kept with a release.
+const PICTURES = [
+  ['basic', 'Basic: zoom, map, mod colors and a clearer screen on four cards'],
+  ['camera', 'Advanced: every patch, here with the options of Camera'],
+  ['color-mods', 'Color Mods: dangerous map mods in red'],
+  ['unique-items', 'Unique Items: an icon on the minimap for the drops you choose'],
+  ['effects', 'Effects: which effects stay visible'],
+];
+
 const escape = (s) =>
   String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 
@@ -354,14 +363,19 @@ function page(release) {
 <div>SHA-256</div><code>${escape(a.sha256.toUpperCase())}</code></li>`,
     )
     .join('');
+  const pictures = PICTURES.map(
+    ([name, text]) => `<figure><a href="/images/${name}.png"><img src="/images/${name}.png" alt="${escape(text)}" width="1120" height="740" loading="lazy"></a>
+<figcaption>${escape(text)}</figcaption></figure>`,
+  ).join('');
   const html = `<!doctype html><html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>PoeRedux ${escape(release.tag)}</title>
 <style>body{font:16px/1.5 system-ui,sans-serif;max-width:760px;margin:2rem auto;padding:0 16px;color:#1d1d1f;background:#fff}
 pre{white-space:pre-wrap;background:#f4f4f5;padding:1rem;border-radius:8px}code{word-break:break-all}li{margin-bottom:1rem}
+figure{margin:0 0 1.5rem}img{width:100%;height:auto;border-radius:8px}figcaption{font-size:.9rem;opacity:.8}
 @media (prefers-color-scheme:dark){body{color:#e8e8ea;background:#17171a}pre{background:#24242a}a{color:#8ab4ff}}</style>
 </head><body><h1>PoeRedux ${escape(release.name)}</h1>
 <p>Download the file, then compare its SHA-256 as the README says under Installation. Open it only if it matches.</p>
-<ul>${files}</ul><h2>What is new</h2><pre>${escape(release.notes || '')}</pre></body></html>`;
+<ul>${files}</ul><h2>Pictures</h2>${pictures}<h2>What is new</h2><pre>${escape(release.notes || '')}</pre></body></html>`;
   return new Response(html, { headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'public, max-age=60' } });
 }
