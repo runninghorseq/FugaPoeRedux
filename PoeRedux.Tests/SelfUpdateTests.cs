@@ -190,6 +190,10 @@ public sealed class SelfUpdateTests : IDisposable
     }
 
     [Fact]
+    public void The_app_tells_the_server_its_version() => // SU-10
+        Assert.Matches(@"^PoeRedux/\d+\.\d+\.\d+$", GitHubUpdateChecker.Http.DefaultRequestHeaders.UserAgent.ToString());
+
+    [Fact]
     public async Task The_new_program_takes_the_name_of_the_old_one() // SU-3, SU-5
     {
         var updater = Updater(() => Ok(NewProgram));

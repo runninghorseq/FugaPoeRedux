@@ -56,7 +56,7 @@ async function route(request, env) {
     if (parts.length === 2) {
       if (method === 'GET') return listReleases(env, admin);
     } else if (tag === 'latest' && parts.length === 3) {
-      if (method === 'GET') return latest(env, origin);
+      if (method === 'GET') return latest(request, env, origin);
     } else if (parts.length === 3) {
       checkTag(tag);
       if (method === 'GET') return json(view(await readVisible(env, tag, admin), origin));
@@ -133,11 +133,18 @@ async function listReleases(env, admin) {
   return json(releases.map((r) => view(r, null)));
 }
 
-/** The newest published release that is not a pre-release, in the shape of GitHub's answer. */
-async function latest(env, origin) {
+/**
+ * The newest published release that is not a pre-release, in the shape of GitHub's answer.
+ * Version 1.2.5 often fails to replace itself and crashes. Without a file, its Update button opens the page of the
+ * release instead (SU-10). It calls itself "PoeRedux", and every later version "PoeRedux/<version>".
+ */
+async function latest(request, env, origin) {
   const release = (await allReleases(env)).find((r) => !r.draft && !r.prerelease);
   if (!release) throw fail(404, 'no release yet');
-  return json(gitHubShape(release, origin), 200, { 'Cache-Control': 'public, max-age=60' });
+  const answer = gitHubShape(release, origin);
+  if (request.headers.get('User-Agent') === 'PoeRedux') answer.assets = [];
+  // Private: a shared cache could give the answer for one version to another.
+  return json(answer, 200, { 'Cache-Control': 'private, max-age=60', Vary: 'User-Agent' });
 }
 
 function gitHubShape(release, origin) {

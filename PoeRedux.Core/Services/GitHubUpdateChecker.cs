@@ -20,7 +20,8 @@ public static partial class GitHubUpdateChecker
     {
         DefaultRequestHeaders = 
         {
-            { "User-Agent", "PoeRedux" }
+            // With the version: the update server takes a bare "PoeRedux" for 1.2.5, and gives that no file (SU-10).
+            { "User-Agent", "PoeRedux/" + GetCurrentVersion().TrimStart('v') }
         }
     };
 

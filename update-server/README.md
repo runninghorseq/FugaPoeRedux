@@ -10,7 +10,7 @@ Reading is open to everyone and shows only published releases. Everything else n
 
 | Method and path | What it does |
 |---|---|
-| `GET /v1/releases/latest` | The newest published release that is not a pre-release, **in the shape of GitHub's API** (`tag_name`, `body`, `assets[].digest`, `assets[].browser_download_url`). This is what the app reads. |
+| `GET /v1/releases/latest` | The newest published release that is not a pre-release, **in the shape of GitHub's API** (`tag_name`, `body`, `assets[].digest`, `assets[].browser_download_url`). This is what the app reads. Version 1.2.5, which calls itself only `PoeRedux`, gets no `assets`, because its updater is broken (SU-10). |
 | `GET /v1/releases` | Every release, newest first. |
 | `GET /v1/releases/<tag>` | One release. |
 | `PUT /v1/releases/<tag>` | Creates or replaces a release: `{"name", "notes", "draft", "prerelease"}`, all optional. A new one is a draft. Its files are kept. |
@@ -33,6 +33,8 @@ export POEREDUX_UPDATE_TOKEN=...   # the admin token
 ./admin.sh list
 ./admin.sh publish v1.2.5
 ```
+
+Before 1.2.6 is published anywhere, deploy a server that has SU-10. Then `curl -s -A PoeRedux https://poeredux.fungamingvn.shop/v1/releases/latest` must show `"assets": []`.
 
 `./admin.sh` with no command lists the others: `create`, `upload`, `notes`, `unpublish`, `delete-file` and `delete`, for doing it by hand.
 

@@ -50,7 +50,19 @@ done
 latest=$(curl -sS "$server/v1/releases/latest")
 case "$latest" in
   *"\"digest\": \"sha256:$hash\""*) echo "ok        latest names the hash computed by the server" ;;
-  *) echo "FAIL      latest: $latest"; failed=1 ;;
+  *"\"tag_name\": \"$tag\""* | *'"error"'*) echo "FAIL      latest: $latest"; failed=1 ;;
+  *) echo "ok        latest is a real release, not this one" ;; # on the real server
+esac
+# Version 1.2.5 gets the release without a file, and opens its page (SU-10).
+latest=$(curl -sS -A PoeRedux "$server/v1/releases/latest")
+case "$latest" in
+  *'"tag_name": "v'*'"assets": []'*) echo "ok        version 1.2.5 gets no file to install" ;;
+  *) echo "FAIL      latest for 1.2.5: $latest"; failed=1 ;;
+esac
+latest=$(curl -sS -A PoeRedux/1.2.6 "$server/v1/releases/latest")
+case "$latest" in
+  *'"digest": "sha256:'*) echo "ok        later versions get it" ;;
+  *) echo "FAIL      latest for 1.2.6: $latest"; failed=1 ;;
 esac
 got=$(curl -sS "$server/download/$tag/$name" | sha)
 if [ "$got" = "$hash" ]; then echo "ok        the download is the uploaded file"; else echo "FAIL      download hash $got"; failed=1; fi

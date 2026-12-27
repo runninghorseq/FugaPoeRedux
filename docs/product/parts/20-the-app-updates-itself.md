@@ -14,8 +14,9 @@
 - **SU-7** After a failure the app says why, still works, and opens the page of the release.
 - **SU-8** The new program waits until the old one has closed. Without this, the rule of `one-window` would close both: the new one would show the old window and end.
 - **SU-9** Everything that the old program still needs is loaded before the new one takes its name. The release is one file that reads its parts by its path, and there it would find those of another version.
+- **SU-10** The app tells both sources its version, as `PoeRedux/1.2.6`, and nothing else. Version 1.2.5 says only `PoeRedux`. Its updater often fails and can crash, so the update server gives it the newest version without a file: its button opens the page of the release, and the player downloads the file there. If the server does not answer, 1.2.5 asks GitHub and can still fail.
 
-**Accepted when** *given* version 1.2.5 on Windows and a published 1.2.6, *when* the player clicks Update and says yes, *then* 1.2.6 runs with the same choices, and the old file is gone.
+**Accepted when** *given* version 1.2.6 on Windows and a published 1.2.7, *when* the player clicks Update and says yes, *then* 1.2.7 runs with the same choices, and the old file is gone. *Given* version 1.2.5, *when* the player clicks Update, *then* the page of the new release opens.
 
 **Decided** by the owner on 2026-12-23: updates come from the fork and not from upstream, whose releases do not have its changes. On 2026-12-26: they come first from the project's own update server in R2 (`update-server/`), with GitHub as the fallback. On 2026-12-27: both are asked, because each release is published in both by hand. A release that was published only on GitHub was not offered as long as the server had an older one. Version 1.2.5 still works that way.
 
