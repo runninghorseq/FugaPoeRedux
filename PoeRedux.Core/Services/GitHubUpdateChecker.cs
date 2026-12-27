@@ -72,18 +72,38 @@ public static partial class GitHubUpdateChecker
     public const string UpdateServer = "https://poeredux.fungamingvn.shop";
 
     /// <summary>
-    /// Asks the update server for the newest release, and GitHub when the server cannot be reached or gives no answer
-    /// that can be read. Null when neither can.
+    /// Asks the update server and GitHub for the newest release. A release is published in each by hand, so one of them can be
+    /// behind: the newer answer counts, and the server's when both are the same. Null when neither gives one that can be read.
     /// </summary>
     /// <param name="owner">GitHub repository owner</param>
     /// <param name="repo">GitHub repository name</param>
     public static Task<UpdateInfo?> CheckForUpdatesAsync(string owner, string repo) =>
         CheckForUpdatesAsync(_httpClient, owner, repo, GetCurrentVersion());
 
-    internal static async Task<UpdateInfo?> CheckForUpdatesAsync(HttpClient http, string owner, string repo, string currentVersion) =>
-        // A server that is down must not hold back the answer of GitHub for long.
-        await AskAsync(http, $"{UpdateServer}/v1/releases/latest", TimeSpan.FromSeconds(8), currentVersion, ServerDownloads)
-        ?? await AskAsync(http, string.Format(GitHubApiUrl, owner, repo), TimeSpan.FromSeconds(20), currentVersion, GitHubDownloads(owner, repo));
+    /// <param name="patience">How long the second answer may take once the first is there.</param>
+    internal static async Task<UpdateInfo?> CheckForUpdatesAsync(HttpClient http, string owner, string repo, string currentVersion, TimeSpan? patience = null)
+    {
+        using var stop = new CancellationTokenSource(TimeSpan.FromSeconds(20));
+        var server = AskAsync(http, $"{UpdateServer}/v1/releases/latest", currentVersion, ServerDownloads, stop.Token);
+        var gitHub = AskAsync(http, string.Format(GitHubApiUrl, owner, repo), currentVersion, GitHubDownloads(owner, repo), stop.Token);
+        // One that is down must not hold back the answer of the other for long.
+        if (await await Task.WhenAny(server, gitHub) is not null)
+            stop.CancelAfter(patience ?? TimeSpan.FromSeconds(5));
+        return Newest(await server, await gitHub);
+    }
+
+    private static UpdateInfo? Newest(UpdateInfo? server, UpdateInfo? gitHub)
+    {
+        if (server is null || gitHub is null)
+            return server ?? gitHub;
+        var order = ParseVersion(server.LatestVersion!).CompareTo(ParseVersion(gitHub.LatestVersion!));
+        if (order != 0)
+            return order > 0 ? server : gitHub;
+        if (server.File is null)
+            return gitHub;
+        // Both have the file that one build made. If they differ, nobody knows which is right: only the page is offered (SU-2).
+        return gitHub.File is { } other && (other.Size, other.Sha256) != (server.File.Size, server.File.Sha256) ? gitHub with { File = null } : server;
+    }
 
     /// <summary>Where the update server serves the files of its releases.</summary>
     internal const string ServerDownloads = $"{UpdateServer}/download/";
@@ -91,19 +111,17 @@ public static partial class GitHubUpdateChecker
     /// <summary>Where GitHub serves the files of the releases of a project.</summary>
     internal static string GitHubDownloads(string owner, string repo) => $"https://github.com/{owner}/{repo}/releases/download/";
 
-    private static async Task<UpdateInfo?> AskAsync(HttpClient http, string url, TimeSpan limit, string currentVersion, string downloads)
+    private static async Task<UpdateInfo?> AskAsync(HttpClient http, string url, string currentVersion, string downloads, CancellationToken stop)
     {
         try
         {
-            // The client's own limit is for a download. A player who asked waits for this.
-            using var stop = new CancellationTokenSource(limit);
-            using var response = await http.GetAsync(url, stop.Token);
+            using var response = await http.GetAsync(url, stop);
             if (!response.IsSuccessStatusCode)
             {
                 return null;
             }
 
-            return Read(await response.Content.ReadAsStringAsync(stop.Token), currentVersion, downloads);
+            return Read(await response.Content.ReadAsStringAsync(stop), currentVersion, downloads);
         }
         catch
         {
