@@ -638,6 +638,7 @@ public sealed class ReleaseWindowTests : ReleaseExe
         Do("click", "Update 99.0.1");
         Do("click", "Update");
         WaitForRun("update", "Failed");
+        Do("wait", "Update 99.0.1"); // it still opens the page of the release, and stays open until that is done
         Assert.Equal(["PoeRedux.exe"], app.Files);
         Assert.Equal(app.Old, File.ReadAllBytes(app.Path));
         Assert.Contains(whole ? "Win32Exception" : "InvalidDataException", Said()); // and not a part of the old program that is gone (SU-9)
@@ -669,6 +670,7 @@ public sealed class ReleaseWindowTests : ReleaseExe
             Do("click", "Update 99.0.1");
             Do("click", "Update");
             WaitForRun("update", "Failed");
+            Do("wait", "Update 99.0.1"); // it still opens the page of the release, and stays open until that is done
             Assert.Contains("Win32Exception", Said());
             Close(process);
             NoCrash();
