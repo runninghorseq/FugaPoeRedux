@@ -102,33 +102,66 @@ public sealed class SelfUpdateTests : IDisposable
         Assert.Null(GitHubUpdateChecker.Read(Release(url: "http://poeredux.fungamingvn.shop/download/v1.3.0/PoeRedux-v1.3.0-win-x64.exe"), "v1.2.4", GitHubUpdateChecker.ServerDownloads)!.File);
     }
 
-    [Theory]
-    [InlineData(HttpStatusCode.OK, "v1.3.0", ServerFile, 1)] // the server answers, GitHub is not asked
-    [InlineData(HttpStatusCode.NotFound, "v1.3.1", GitHubFile, 2)] // the server has no release yet
-    [InlineData(HttpStatusCode.BadGateway, "v1.3.1", GitHubFile, 2)]
-    public async Task The_update_server_is_asked_first_and_GitHub_after_it(HttpStatusCode server, string latest, string file, int asked) // SU-1
-    {
-        var urls = new List<string>();
-        var http = new HttpClient(new Router(request =>
+    private const string OnServer = "https://poeredux.fungamingvn.shop/download/", OnGitHub = $"https://github.com/{Owner}/{Repo}/releases/download/";
+
+    private static HttpResponseMessage Published(string downloads, string tag, char hash = 'a') => new(HttpStatusCode.OK)
+        { Content = new StringContent(Release(tag, url: $"{downloads}{tag}/PoeRedux-{tag}-win-x64.exe", digest: "\"sha256:" + new string(hash, 64) + "\"")) };
+
+    private static Task<GitHubUpdateChecker.UpdateInfo?> Check(Func<Task<HttpResponseMessage>> server, Func<Task<HttpResponseMessage>> gitHub, TimeSpan? patience = null) =>
+        GitHubUpdateChecker.CheckForUpdatesAsync(new HttpClient(new Router((request, cancel) => request.RequestUri!.ToString() switch
         {
-            urls.Add(request.RequestUri!.ToString());
-            return request.RequestUri!.Host == "poeredux.fungamingvn.shop"
-                ? new(server) { Content = new StringContent(Release(url: ServerFile)) }
-                : new(HttpStatusCode.OK) { Content = new StringContent(Release("v1.3.1", url: GitHubFile.Replace("v1.3.0", "v1.3.1"))) };
-        }));
+            "https://poeredux.fungamingvn.shop/v1/releases/latest" => server().WaitAsync(cancel),
+            $"https://api.github.com/repos/{Owner}/{Repo}/releases/latest" => gitHub().WaitAsync(cancel),
+            var url => throw new HttpRequestException(url),
+        })), Owner, Repo, "v1.2.4", patience);
 
-        var update = (await GitHubUpdateChecker.CheckForUpdatesAsync(http, Owner, Repo, "v1.2.4"))!;
+    [Theory]
+    [InlineData("v1.3.0", "v1.3.0", OnServer, "v1.3.0")]
+    [InlineData("v1.3.1", "v1.3.0", OnServer, "v1.3.1")]
+    [InlineData("v1.3.0", "v1.3.1", OnGitHub, "v1.3.1")]
+    [InlineData("v1.2.4", "v1.10.0", OnGitHub, "v1.10.0")] // published only on GitHub: the server still has the version that runs
+    [InlineData(null, "v1.3.0", OnGitHub, "v1.3.0")] // no release there yet
+    [InlineData("v1.3.0", null, OnServer, "v1.3.0")]
+    public async Task The_newer_answer_counts(string? server, string? gitHub, string downloads, string latest) // SU-1
+    {
+        static Task<HttpResponseMessage> Answer(string downloads, string? tag) =>
+            Task.FromResult(tag is null ? new HttpResponseMessage(HttpStatusCode.NotFound) : Published(downloads, tag));
 
-        Assert.Equal(latest, update.LatestVersion);
-        Assert.Equal(file.Replace("v1.3.0", latest), update.File?.Url);
-        Assert.Equal(asked, urls.Count);
-        Assert.Equal("https://poeredux.fungamingvn.shop/v1/releases/latest", urls[0]);
+        var update = (await Check(() => Answer(OnServer, server), () => Answer(OnGitHub, gitHub)))!;
+
+        Assert.Equal((true, latest), (update.IsUpdateAvailable, update.LatestVersion));
+        Assert.Equal($"{downloads}{latest}/PoeRedux-{latest}-win-x64.exe", update.File?.Url);
+    }
+
+    [Fact]
+    public async Task Two_files_of_one_version_that_differ_are_not_installed() // SU-2
+    {
+        var update = (await Check(() => Task.FromResult(Published(OnServer, "v1.3.0", 'b')), () => Task.FromResult(Published(OnGitHub, "v1.3.0"))))!;
+
+        Assert.True(update.IsUpdateAvailable);
+        Assert.Null(update.File);
+        Assert.Equal("https://github.com/page", update.DownloadUrl);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task One_that_does_not_answer_does_not_hold_back_the_other(bool serverHangs) // SU-1
+    {
+        var never = new TaskCompletionSource<HttpResponseMessage>().Task;
+        var clock = Stopwatch.StartNew();
+
+        var update = await Check(() => serverHangs ? never : Task.FromResult(Published(OnServer, "v1.3.0")),
+            () => serverHangs ? Task.FromResult(Published(OnGitHub, "v1.3.0")) : never, TimeSpan.FromMilliseconds(50));
+
+        Assert.StartsWith(serverHangs ? OnGitHub : OnServer, update?.File?.Url, StringComparison.Ordinal);
+        Assert.True(clock.Elapsed < TimeSpan.FromSeconds(10), clock.Elapsed.ToString());
     }
 
     [Fact]
     public async Task No_answer_from_either_means_no_update() // SU-1
     {
-        var http = new HttpClient(new Router(_ => throw new HttpRequestException("offline")));
+        var http = new HttpClient(new Router((_, _) => throw new HttpRequestException("offline")));
         Assert.Null(await GitHubUpdateChecker.CheckForUpdatesAsync(http, Owner, Repo, "v1.2.4"));
     }
 
@@ -295,9 +328,9 @@ public sealed class SelfUpdateTests : IDisposable
         protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancel) => Task.FromResult(answer());
     }
 
-    private sealed class Router(Func<HttpRequestMessage, HttpResponseMessage> answer) : HttpMessageHandler
+    private sealed class Router(Func<HttpRequestMessage, CancellationToken, Task<HttpResponseMessage>> answer) : HttpMessageHandler
     {
-        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancel) => Task.FromResult(answer(request));
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancel) => answer(request, cancel);
     }
 
     private sealed class FakeWindow(bool answer) : IWindowServices
