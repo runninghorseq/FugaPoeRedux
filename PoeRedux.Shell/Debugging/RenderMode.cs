@@ -123,9 +123,23 @@ internal static class RenderMode
                             vm.Notice = new Notice(NoticeKind.Error, ErrorAdvice.NoRight);
                             break;
                         case "@elsewhere":
+                            // With a game file, or the button for a copy of the backup is not there.
+                            var (pathBefore, patchedGame) = (vm.GamePath, Path.Combine(Path.GetDirectoryName(BackupStore.BackupDirectory)!, "_.index.bin"));
+                            File.WriteAllBytes(patchedGame, []);
+                            vm.GamePath = patchedGame;
+                            await vm.InstallCheck;
                             vm.Notice = null;
                             vm.State = InstallState.PatchedElsewhere;
-                            break;
+                            await Task.Delay(500);
+                            Save(window, Path.Combine(outDir, $"{game}-elsewhere-{width}x{height}.png"));
+                            foreach (var (name, notice) in new[] { ("copy-saved", new Notice(NoticeKind.Success, MainWindowViewModel.SavedCopyText(50732))), ("copy-used", MainWindowViewModel.UsedCopyNotice(new(50732, 214))) })
+                            {
+                                (vm.State, vm.PatchedFiles, vm.Notice) = (InstallState.Known, 50732, notice);
+                                await Task.Delay(500);
+                                Save(window, Path.Combine(outDir, $"{game}-{name}-{width}x{height}.png"));
+                            }
+                            (vm.PatchedFiles, vm.Notice, vm.GamePath) = (0, null, pathBefore);
+                            continue;
                         case "@details":
                             // A result with four things to look at, closed and open.
                             var all = vm.Groups.SelectMany(g => g.Items).Select(i => i.Patch).ToList();

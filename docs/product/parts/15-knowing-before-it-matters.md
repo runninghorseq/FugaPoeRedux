@@ -14,7 +14,7 @@ Five features about finding a problem before it costs something: before a releas
 |---|---|---|
 | **Next** | `game-check` | S |
 | **Next** | `backup-check` | S |
-| **Later** | `backup-to-go` | M |
+| **Built** | `backup-to-go` | M |
 | **Later** | `try-first` | M |
 | **Built** | `lists-that-fit` | S |
 
@@ -91,6 +91,8 @@ Five features about finding a problem before it costs something: before a releas
 - *Given* a patched game and an empty backup folder, *when* the copy is used, *then* Restore returns every original.
 - *Given* the copy of another install, *then* it is refused and nothing changes.
 - *Given* a copy with a name such as `..\x`, *then* it is refused.
+
+**Built** 2026-12-26, because the owner asked for it. Stricter than the plan: a copy from before a game update is refused as well, even when its number fits. The same patches applied again can give the same files from other originals, and Restore would then write the old ones. A file that was patched in another way after the copy was saved is not lost as long as the game was not updated. An original that is damaged in the copy counts as lost, and the others are used. A backup that was repaired, or that an older version wrote, gives no copy until the next Apply. BG-8 is said each time a copy is saved.
 
 **Relation.** It is another answer to the open question in `patched-elsewhere`, whether the backup should be in the game folder. Most players should simply restore first, so build it only if they report being stuck.
 

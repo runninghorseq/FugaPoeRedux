@@ -21,6 +21,34 @@ internal static class Vietnamese
 
     internal static readonly Dictionary<string, string> Texts = new(StringComparer.Ordinal)
     {
+        // A copy of the backup (backup-to-go)
+        ["Save a copy of the backup…"] = "Xuất bản sao lưu…",
+        ["Save a copy of the backup"] = "Xuất bản sao lưu",
+        ["Use a copy of the backup"] = "Dùng bản sao lưu đã xuất",
+        ["Use a copy…"] = "Dùng bản đã xuất…",
+        ["For a copy of the backup that you saved before"] = "Dành cho bản sao lưu mà bạn đã xuất trước đó",
+        ["Copy of a PoeRedux backup"] = "Bản sao lưu PoeRedux đã xuất",
+        ["Choose the copy of the backup"] = "Chọn bản sao lưu đã xuất",
+        ["Saves the originals to one file, for example before you install Windows again"] = "Lưu các tệp gốc vào một tệp duy nhất, ví dụ trước khi cài lại Windows",
+        ["Copy saved, with 1 original."] = "Đã xuất 1 tệp gốc.",
+        ["Copy saved, with {0:N0} originals."] = "Đã xuất {0:N0} tệp gốc.",
+        ["It only fits this install, and only until you restore it or the game is updated. Save a new one after the next Apply."] = "Bản này chỉ dùng được cho bản cài này, và chỉ đến khi bạn khôi phục hoặc game được cập nhật. Hãy xuất lại sau lần áp dụng tới.",
+        ["The backup is here again. Restore original works now"] = "Bản sao lưu đã có lại. Khôi phục gốc dùng được rồi",
+        ["The backup is here again"] = "Bản sao lưu đã có lại",
+        ["The copy has no good original for {0}: after Restore original, verify the game files in your launcher"] = "Bản đã xuất không có tệp gốc dùng được cho {0}: sau khi Khôi phục gốc, hãy kiểm tra lại tệp game trong launcher",
+        ["This folder belongs to PoeRedux. Choose another one for the copy."] = "Thư mục này là của PoeRedux. Hãy chọn thư mục khác để xuất.",
+        ["This backup was repaired, or is from an older version. Apply again, then save the copy."] = "Bản sao lưu này đã được sửa, hoặc là của phiên bản cũ. Hãy áp dụng lại, rồi xuất.",
+        ["The game was changed since the last Apply, so a copy would not fit it. Apply again, then save the copy."] = "Game đã thay đổi sau lần áp dụng trước, nên bản xuất ra sẽ không khớp. Hãy áp dụng lại, rồi xuất.",
+        ["Some originals in the backup are missing or damaged, so no copy was saved. Choose Check the backup in the menu."] = "Một số tệp gốc trong bản sao lưu bị thiếu hoặc bị hỏng, nên chưa xuất gì. Hãy chọn Kiểm tra bản sao lưu trong menu.",
+        ["The copy could not be read back, so it was deleted. Check the drive that you chose."] = "Không đọc lại được bản vừa xuất, nên nó đã bị xóa. Hãy kiểm tra ổ đĩa bạn đã chọn.",
+        ["This copy is for {0}."] = "Bản đã xuất này dành cho {0}.",
+        ["This install has a backup here already. A copy never replaces it."] = "Bản cài này đã có bản sao lưu ở đây. Bản đã xuất không bao giờ thay thế nó.",
+        ["This game is not patched, so it needs no copy."] = "Game này chưa được vá, nên không cần bản đã xuất.",
+        ["This copy is damaged: none of its originals can be used."] = "Bản đã xuất này bị hỏng: không dùng được tệp gốc nào trong đó.",
+        ["This file is not a copy of a PoeRedux backup, or it is damaged."] = "Tệp này không phải bản sao lưu PoeRedux đã xuất, hoặc đã bị hỏng.",
+        ["This copy does not fit this game. It is from another install, or from before a Restore or a game update."] = "Bản đã xuất này không khớp với game. Nó là của bản cài khác, hoặc có từ trước một lần khôi phục hay cập nhật game.",
+        ["This copy is from a newer version of PoeRedux. Update first."] = "Bản đã xuất này là của phiên bản PoeRedux mới hơn. Hãy cập nhật trước.",
+
         // The window's buttons
         ["Apply"] = "Áp dụng",
         ["Apply 1 patch"] = "Áp dụng 1 mục",

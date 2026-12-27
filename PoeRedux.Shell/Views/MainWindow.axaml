@@ -192,6 +192,8 @@
               <MenuFlyout Placement="BottomEdgeAlignedRight">
                 <MenuItem Header="{Binding CheckText}" Command="{Binding CheckBackupCommand}" ToolTip.Tip="{Binding CheckTip}"
                           ToolTip.ShowOnDisabled="True" AutomationProperties.HelpText="{Binding CheckTip}" />
+                <MenuItem Header="{l:T 'Save a copy of the backup…'}" Command="{Binding SaveCopyCommand}" ToolTip.Tip="{Binding SaveCopyTip}"
+                          ToolTip.ShowOnDisabled="True" AutomationProperties.HelpText="{Binding SaveCopyTip}" />
                 <MenuItem Header="{l:T 'Delete the backup…'}" Command="{Binding DeleteBackupCommand}" ToolTip.Tip="{Binding DeleteTip}"
                           ToolTip.ShowOnDisabled="True" AutomationProperties.HelpText="{Binding DeleteTip}" />
                 <MenuItem Header="{l:T 'Profiles…'}" Command="{Binding ShowProfilesCommand}" ToolTip.Tip="{Binding ProfilesTip}"
@@ -457,6 +459,10 @@
             <Button Classes="update" Content="{l:T 'Repair the game'}" Command="{Binding RepairCommand}"
                     ToolTip.Tip="{l:T 'Finishes what the last run was writing'}" />
           </StackPanel>
+          <!-- The game is patched, and its backup is not in this Windows account. -->
+          <Button Classes="update" Content="{l:T 'Use a copy…'}" Command="{Binding UseCopyCommand}"
+                  ToolTip.Tip="{l:T 'For a copy of the backup that you saved before'}"
+                  IsVisible="{Binding Offer, Converter={x:Static vm:EqualsConverter.Instance}, ConverterParameter=UseCopy}" />
           <!-- Nothing works without Oodle: where to get a missing runtime, and a check without a restart. -->
           <StackPanel Orientation="Horizontal" Spacing="6"
                       IsVisible="{Binding Offer, Converter={x:Static vm:EqualsConverter.Instance}, ConverterParameter=Report}">

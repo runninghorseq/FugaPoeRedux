@@ -76,7 +76,7 @@ public sealed partial class RunLog : IDisposable
     }
 
     // What the player starts. Each of these must call End: a log with the promise and without the end counts as cut off.
-    private static readonly string[] Ending = ["apply", "restore", "try", "repair", "check", "remove", "update"];
+    private static readonly string[] Ending = ["apply", "restore", "try", "repair", "check", "save-copy", "use-copy", "remove", "update"];
     private const string Promise = "The last line says how this ended.";
     private bool _ended;
 
