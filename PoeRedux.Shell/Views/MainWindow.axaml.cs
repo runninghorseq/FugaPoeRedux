@@ -398,6 +398,26 @@ public partial class MainWindow : Window, IWindowServices
         return files.Count > 0 ? files[0].TryGetLocalPath() : null;
     }
 
+    private static FilePickerFileType[] CopyTypes => [new FilePickerFileType(T("Copy of a PoeRedux backup")) { Patterns = ["*.zip"] }];
+
+    public async Task<string?> PlaceForCopyAsync(string suggestedName)
+    {
+        var file = await StorageProvider.SaveFilePickerAsync(new FilePickerSaveOptions
+        {
+            Title = T("Save a copy of the backup"),
+            SuggestedFileName = suggestedName,
+            DefaultExtension = "zip",
+            FileTypeChoices = CopyTypes,
+            ShowOverwritePrompt = true,
+        });
+        return file?.TryGetLocalPath();
+    }
+
+    public async Task<string?> PickCopyAsync()
+    {
+        var files = await StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions { Title = T("Choose the copy of the backup"), AllowMultiple = false, FileTypeFilter = CopyTypes });
+        return files.Count > 0 ? files[0].TryGetLocalPath() : null;
+    }
 
     private bool _asksToStop;
 

@@ -16,6 +16,8 @@ public sealed class LogRowViewModel(LoggedRun run)
         "try" => T("Try"),
         "repair" => T("Repair the game"),
         "check" => T("Check the backup"),
+        "save-copy" => T("Save a copy of the backup"),
+        "use-copy" => T("Use a copy of the backup"),
         "remove" => T("Removing PoeRedux's files"),
         "update" => T($"Update to {run.About}"),
         _ => T("Closed by an error"),
