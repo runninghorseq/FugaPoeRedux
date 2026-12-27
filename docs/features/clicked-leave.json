@@ -5,10 +5,10 @@
     "PoeRedux.Tests/ReleaseWindowTests.cs",
     "PoeRedux.Tests/ReleaseExe.cs"
   ],
-  "status": "unverified",
+  "status": "passing",
   "priority": "next",
   "source": "The open note of leave-clean: never tried with the release exe",
   "spec": "docs/product/parts/04-around-the-game-file.md",
   "verify": "The job release-exe on GitHub for UC-11 to UC-13. Then faults on purpose, which it must catch.",
-  "evidence": null
+  "evidence": "2026-12-27, GitHub (Windows): the job release-exe passes at 4e027d6 and again at 0698196, 18 tests in 140 to 152 s, 3 of them for UC-11 to UC-13. With three faults on purpose (the lock file is not deleted, an install that failed does not stop the deletion, a shortcut without its arguments), each of the three tests failed for its own fault."
 }
