@@ -25,3 +25,16 @@
 - Between two renames the program has no file under its own name. A power cut in that moment leaves only `PoeRedux.exe.old`.
 
 **Relation.** `update-notes` can put the text of the release into the question of SU-4. `trusted-download` is about the first download.
+
+### `update-server-check`: try the update server before players depend on it
+
+**As** the owner, **I want** a release taken through a copy of the update server on every push, **so that** a change to it, or a release, does not leave players without updates.
+
+**The problem.** The server decides what every player's app installs, and only `smoke.sh` tried it, by hand. The upload in `release.yml` would have run for the first time at a real release. Read and then seen on a copy on 2026-12-27: an upload with a wrong hash deleted the file that a draft already had, but the draft still listed it. Published like that, the app offered a version whose download did not exist.
+
+**Rules**
+- **UV-1** Only the admin token can change anything. A draft and its files look like missing ones to everybody else.
+- **UV-2** An upload replaces a file only once it has arrived whole. One that fails leaves the file from before, and a release never lists a file that is not there.
+- **UV-3** The draft that `release.yml` makes can be published with `admin.sh`. The app accepts its name, link and hash, gets the same bytes, and stops offering it when it is taken back. The highest version counts, not the last in the alphabet.
+
+**Limit.** The copy runs with Cloudflare's own tool on one PC. The real bucket, the address and the secret are tried only by `smoke.sh` against the real server.

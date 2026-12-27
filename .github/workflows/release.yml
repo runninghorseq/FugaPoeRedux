@@ -20,7 +20,7 @@ jobs:
     env:
       TAG: ${{ github.ref_name }}
       # The admin token of the update server (update-server/). Without it the release goes only to GitHub.
-      UPDATE_TOKEN: ${{ secrets.POEREDUX_UPDATE_TOKEN }}
+      POEREDUX_UPDATE_TOKEN: ${{ secrets.POEREDUX_UPDATE_TOKEN }}
       UPDATE_SERVER: https://poeredux.fungamingvn.shop
 
     steps:
@@ -47,14 +47,6 @@ jobs:
     # Also a draft there: the app asks the update server first, and offers the release once the owner publishes it
     # (update-server/admin.sh publish <tag>). The server computes the hash itself; the header makes it refuse another file.
     - name: Put the draft on the update server
-      if: env.UPDATE_TOKEN != ''
-      working-directory: release
-      run: |
-        exe="PoeRedux-$TAG-win-x64.exe"
-        hash=$(cut -d' ' -f1 "$exe.sha256" | tr 'A-F' 'a-f')
-        jq -n --arg name "$TAG" --rawfile notes notes.md '{name: $name, notes: $notes, draft: true}' > release.json
-        curl --fail-with-body -sS -X PUT -H "Authorization: Bearer $UPDATE_TOKEN" -H "Content-Type: application/json" \
-          --data @release.json "$UPDATE_SERVER/v1/releases/$TAG"
-        curl --fail-with-body -sS -X PUT -H "Authorization: Bearer $UPDATE_TOKEN" -H "Content-Type: application/octet-stream" \
-          -H "X-Content-Sha256: $hash" --data-binary "@$exe" "$UPDATE_SERVER/v1/releases/$TAG/assets/$exe"
+      if: env.POEREDUX_UPDATE_TOKEN != ''
+      run: sh update-server/draft.sh "$UPDATE_SERVER" "$TAG" release
       shell: bash
