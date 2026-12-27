@@ -1,5 +1,6 @@
 using LibBundle3.Nodes;
 using PoeRedux.Helpers;
+using PoeRedux.Models;
 using System.Globalization;
 using System.Text;
 using System.Text.Json.Nodes;
@@ -11,6 +12,25 @@ public class Camera : IPatch, IPatchSettings
     public const double MinZoom = 1.2;
     public const double MaxZoom = 10;
     public const double DefaultZoom = 2.4;
+
+    // The highest zoom at which no ground is missing, measured in the game (ZL-1). Null: nobody has measured it yet, and
+    // then nothing warns. Write the date and the places beside a number. #73 is from PoE 2 and does not give its zoom.
+    private static readonly double? WholeGroundInPoE1 = null;
+    private static readonly double? WholeGroundInPoE2 = null;
+
+    /// <param name="game">The game whose limit applies, or null for none.</param>
+    public Camera(PoeGame? game = null) => WholeGroundZoom = game switch
+    {
+        PoeGame.PoE1 => WholeGroundInPoE1,
+        PoeGame.PoE2 => WholeGroundInPoE2,
+        _ => null,
+    };
+
+    /// <summary>Above this zoom, parts of the ground may be missing. Null when it is not known. It limits nothing (ZL-3).</summary>
+    public double? WholeGroundZoom { get; set; }
+
+    /// <summary>Whether the chosen zoom is above <see cref="WholeGroundZoom"/>.</summary>
+    public bool MayMissGround => ZoomLevel > WholeGroundZoom;
 
     public string Id => "camera";
     public string Name => "Camera";

@@ -79,7 +79,7 @@ On 2026-12-23 at 18:23 the prototype in `artifacts/ui-ux-prototype.html` was red
 
 **Check first.** Whether twice the number shows twice as far. One screenshot at 1.2 and one at 2.4 from the same place, in each game. Until then the drawing only says "more" and "less".
 
-**Built** 2026-12-24, the slider and the sketch of Basic with `basic-mode`, and the same sketch in the panel of Camera. Above 4.0 the sketch stays the same, because its lines would run together. Open: ZP-5, which needs `zoom-limit`, and the check above.
+**Built** 2026-12-24, the slider and the sketch of Basic with `basic-mode`, and the same sketch in the panel of Camera. Above 4.0 the sketch stays the same, because its lines would run together. ZP-5 was built with `zoom-limit` and waits for its numbers. Open: the check above.
 
 ### `patch-filter`: only the patches that matter now
 

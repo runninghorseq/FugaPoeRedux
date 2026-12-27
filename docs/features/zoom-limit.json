@@ -1,11 +1,13 @@
 {
   "area": "ui",
   "name": "Say where the zoom breaks the picture",
-  "files": ["PoeRedux.Core/Patches/Camera.cs", "PoeRedux.Shell/ViewModels/SettingsViewModels.cs"],
-  "status": "planned",
+  "files": ["PoeRedux.Core/Patches/Camera.cs", "PoeRedux.Shell/ViewModels/SettingsViewModels.cs", "PoeRedux.Shell/ViewModels/MainWindowViewModel.Basic.cs"],
+  "status": "unverified",
   "priority": "next",
   "source": "#73",
   "spec": "docs/product/parts/07-what-players-asked-for.md",
   "verify": "ZL-1 measured in both games. Tests for ZL-2, ZL-4 and ZL-5.",
-  "evidence": null
+  "evidence": "Partial. 2026-12-27, macOS: 1959 tests, none failed (83 skipped), and scripts/check.cs passed. ZoomLimitTests cover ZL-2 to ZL-5 and BasicModeTests ZP-5, all with made-up limits. --render @zoom at 1000 by 540: at 5.0 the warning fits in the panel of Camera and in Basic, in English and Vietnamese, and at 2.4 it was not in Basic. ZL-1 was not measured, so the app does not warn yet.",
+  "notes": "`Camera.WholeGroundZoom` is the limit of its game, from `WholeGroundInPoE1` and `WholeGroundInPoE2`. Both are null until someone measures them, and then nothing warns. `GroundNote` is the text, in the panel of Camera and in Basic. A test fails when a number is below a quick zoom or the default (ZL-4). With the first number, add a file to `docs/changes`: until then players notice nothing. `--render @zoom` uses a made-up limit of 3.",
+  "open": "ZL-1: the highest zoom with all the ground, in both games, at 16:9 and 21:9. The steps are in round 1 of play-check.md. Also whether zoom alone causes the missing ground."
 }

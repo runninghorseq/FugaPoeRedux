@@ -168,6 +168,9 @@ public sealed partial class CameraViewModel : SettingsViewModel
     [ObservableProperty]
     public partial double Zoom { get; set; }
 
+    /// <summary>Says that the picture may break at this zoom, here and in Basic (ZL-2, ZP-5), or null.</summary>
+    public string? GroundNote => _camera.MayMissGround ? T("At this zoom, parts of the ground may be missing.") : null;
+
     /// <summary>The zooms that one click sets, here and in Basic.</summary>
     public static readonly IReadOnlyList<double> QuickZooms = [1.2, 1.5, 1.8, 2.1, 2.4];
 
@@ -179,6 +182,7 @@ public sealed partial class CameraViewModel : SettingsViewModel
     {
         _camera.ZoomLevel = value;
         OnPropertyChanged(nameof(Presets));
+        OnPropertyChanged(nameof(GroundNote));
         NotifyChanged();
     }
 

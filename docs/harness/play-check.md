@@ -41,6 +41,7 @@ This round hides no effects, so it is also the picture to compare with later. Lo
 | For | Look | Write down |
 |---|---|---|
 | `clear-colors` | In Color Mods, under "Colors", choose "Easy to tell apart", apply, and hover a waystone with lines of several groups | Can you name the group of each line? Is the dark purple of Neutral easy to read? |
+| `zoom-limit` | Apply Camera alone at 3.0, and look for missing ground at the edges of the screen in a town, an open area and a map. If it is complete, try a higher zoom, otherwise a lower one. Look at 16:9, and at 21:9 if you can | The highest zoom with all the ground, for each game, with the places and the shape of the screen |
 | `louder-icons` | The minimap near a strongbox, a shrine and league encounters | Which have an icon from the game, and whether it is easy to see |
 
 ## Round 2: surroundings

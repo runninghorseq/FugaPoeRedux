@@ -14,7 +14,7 @@ public static class PatchCatalog
         {
             new ColorMods(game),
             new MonsterHP(),
-            new Camera(),
+            new Camera(game),
             new Minimap(),
             new MonsterIcons(game),
             new UniqueItems(game),

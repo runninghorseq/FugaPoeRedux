@@ -89,6 +89,9 @@ public partial class MainWindowViewModel
 
     public string ZoomText => ShownZoom.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture);
 
+    /// <summary>The warning of the Camera panel about missing ground (ZP-5), or null.</summary>
+    public string? GroundNote => Zooming?.GroundNote;
+
     public IReadOnlyList<ZoomPresetViewModel> Zooms => [.. CameraViewModel.QuickZooms.Select((v, i) =>
         new ZoomPresetViewModel(i, v, Math.Abs(v - ShownZoom) < 0.001, () => ChooseZoom(v)))];
 
@@ -183,7 +186,7 @@ public partial class MainWindowViewModel
 
     private static readonly string[] BasicState =
     [
-        nameof(SliderZoom), nameof(ShownZoom), nameof(ZoomText), nameof(IsShowAll), nameof(IsClearer), nameof(IsLevelCustom), nameof(LevelWaits), nameof(OthersOn),
+        nameof(SliderZoom), nameof(ShownZoom), nameof(ZoomText), nameof(GroundNote), nameof(IsShowAll), nameof(IsClearer), nameof(IsLevelCustom), nameof(LevelWaits), nameof(OthersOn),
         nameof(HasOthers), nameof(OthersWarn), nameof(NeedAdvanced), nameof(HasNeedAdvanced), nameof(HasUsableBackup),
     ];
 

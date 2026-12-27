@@ -87,6 +87,8 @@ internal static class RenderMode
                             // The sketch at three zooms in both modes. The slider of Basic must leave the 5.0 alone until a key moves it (ZP-4).
                             var zooming = (CameraViewModel)vm.CameraRow!.Settings;
                             vm.Current = vm.CameraRow;
+                            // A made-up limit, so that 5.0 draws the warning before a real one is measured (ZL-2).
+                            ((PoeRedux.Patches.Camera)zooming.Patch).WholeGroundZoom ??= 3;
                             foreach (var zoom in new[] { 1.2, 2.4, 5.0 })
                             {
                                 zooming.Zoom = zoom;

@@ -640,6 +640,7 @@ internal static class Vietnamese
         ["zoom {0}"] = "thu phóng {0}",
         ["ZOOM"] = "ĐỘ THU PHÓNG",
         ["Starting zoom"] = "Độ thu phóng ban đầu",
+        ["At this zoom, parts of the ground may be missing."] = "Ở mức thu phóng này, một số phần mặt đất có thể bị thiếu.",
         ["Whole minimap"] = "Toàn bộ bản đồ",
         ["Whole minimap: {0}"] = "Toàn bộ bản đồ: {0}",
         ["explored"] = "đã khám phá",

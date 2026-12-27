@@ -80,6 +80,8 @@ Five features from the upstream issues. All 77 issues and pull requests were rea
 
 **Check first.** Whether zoom alone causes it. The screenshot may show other patches too. If the game has a setting for how far it draws, a fix is better than a warning.
 
+**Built** on 2026-12-27, except the numbers of ZL-1: `WholeGroundInPoE1` and `WholeGroundInPoE2` in `Camera.cs` are empty, and without a number nothing warns. How to measure them is in round 1 of [play-check.md](../../harness/play-check.md). Basic shows the same warning (ZP-5).
+
 ### `player-questions`: answers in one place
 
 **As** a player, **I want** the common questions answered, **so that** I do not have to open an issue and wait.

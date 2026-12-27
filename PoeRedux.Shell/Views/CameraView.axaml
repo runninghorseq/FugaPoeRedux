@@ -55,6 +55,8 @@
         </DataTemplate>
       </ItemsControl.ItemTemplate>
     </ItemsControl>
+    <TextBlock Classes="small" Text="{Binding GroundNote}" Foreground="{StaticResource WarningBrush}" TextWrapping="Wrap"
+               AutomationProperties.LiveSetting="Polite" IsVisible="{Binding GroundNote, Converter={x:Static ObjectConverters.IsNotNull}}" />
     <!-- Only a drawing: a screen reader has the number (ZP-7). -->
     <StackPanel Spacing="2" AutomationProperties.AccessibilityView="Raw">
       <Border Background="{StaticResource DeepBrush}" CornerRadius="6" HorizontalAlignment="Center">

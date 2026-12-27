@@ -109,6 +109,8 @@
                 <TextBlock Classes="muted" Text="{l:T 'Sketch'}" HorizontalAlignment="Center" />
               </StackPanel>
             </Grid>
+            <TextBlock Classes="small" Text="{Binding GroundNote}" Foreground="{StaticResource WarningBrush}" TextWrapping="Wrap"
+                       AutomationProperties.LiveSetting="Polite" IsVisible="{Binding GroundNote, Converter={x:Static ObjectConverters.IsNotNull}}" />
           </StackPanel>
         </Border>
 

@@ -245,6 +245,22 @@ public sealed class BasicModeTests : IDisposable
     }
 
     [Fact]
+    public void The_warning_about_missing_ground_shows_in_Basic_too() // ZP-5, ZL-2
+    {
+        var window = Open(on: ["camera"]);
+        var camera = (CameraViewModel)Item(window, "camera").Settings;
+        ((Patches.Camera)camera.Patch).WholeGroundZoom = 2.5;
+        var told = new List<string?>();
+        window.PropertyChanged += (_, e) => told.Add(e.PropertyName);
+
+        window.SliderZoom = 2.6;
+        Assert.Equal("At this zoom, parts of the ground may be missing.", window.GroundNote);
+        Assert.Contains(nameof(window.GroundNote), told);
+        window.SliderZoom = 2.5;
+        Assert.Null(window.GroundNote);
+    }
+
+    [Fact]
     public void Moving_the_slider_is_saved_once_at_the_end() // ZP-3, ZP-6
     {
         var window = Open(on: ["light"]);
