@@ -5,11 +5,11 @@
     "PoeRedux.Tests/ReleaseWindowTests.cs",
     "PoeRedux.Tests/FakeReleases.cs"
   ],
-  "status": "unverified",
+  "status": "passing",
   "priority": "next",
   "source": "The open note of self-update: replacing a running program was not tried with the real exe",
   "spec": "docs/product/parts/04-around-the-game-file.md",
   "verify": "The job release-exe on GitHub for UC-16 to UC-18. Then faults on purpose, which it must catch.",
-  "evidence": null,
+  "evidence": "2026-12-27, Windows on GitHub: the job release-exe passed with UC-16 from the update server and from GitHub, UC-17 in both cases and UC-18 (28 tests, none skipped), and so did the job check. Faults on purpose, on a branch that is deleted, before the update server was added: a hash that is not compared and an old program that is not put back each failed only their case of UC-17. A new program that does not wait for the old one passed UC-16 and UC-17, so UC-18 was added, and only that failed with it.",
   "notes": "`FakeReleases` is a proxy: the exe gets it in HTTPS_PROXY, so the app needs no way to name another server. Its certificate is trusted by the whole PC during the test, which is why this may run only on the PC that GitHub makes for one check."
 }
