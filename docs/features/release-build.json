@@ -2,7 +2,7 @@
   "area": "release",
   "name": "Windows release exe",
   "files": ["PoeRedux.Shell/PoeRedux.Shell.csproj", ".github/workflows/release.yml"],
-  "status": "unverified",
+  "status": "passing",
   "verify": "./init.sh --publish, then start artifacts/publish/out/PoeRedux.exe on Windows: trimming faults show only there.",
-  "evidence": "Partial. 2026-12-26: `start-release` starts it on GitHub on every push, and it works there on a generated game. Nobody looked at the window of this exe."
+  "evidence": "2026-12-26: `start-release` starts it on GitHub on every push, and it works there on a generated game. Reported by the owner on 2026-12-27, release exe of 14ae379 on Windows, on copies of PoE 1 and PoE 2: it starts, and Apply, Cancel and Restore original work without an error. The report was a short answer without the form: Windows version, kind of install and numbers are not known."
 }
