@@ -58,6 +58,7 @@ A file with bytes that PoeRedux did not write counts as replaced by the game tod
 - **WI-6** Repair does nothing if the game was updated or verified since. The app then deletes the journal and says nothing. It knows by the sectors: each must hold its old bytes or its new ones.
 - **WI-7** A file left over from an unfinished run is deleted by the next run that finishes.
 - **WI-8** If the new index cannot take the old one's place, because another program holds it, the run tries again for 2 seconds. The old index is open again between the tries, and if another program took or changed it, there is no other try. When the run gives up, nothing has changed and it says so. Once the new index is in place the run counts as done, also when it cannot be opened again: its bundles stay.
+- **WI-9** A game that was moved, or whose drive has another letter now, is still repaired. Without a journal for its path, the app looks for one whose own game file is gone. It takes it only if every sector holds its old or its new bytes, at least one of them already the new ones, and the change is not finished: another install of the same version has the old bytes too. A journal that does not fit stays, because its game may be on a drive that is not connected.
 
 **Accepted when**
 - *Given* a run stopped at any byte of the index, *when* the game is opened, *then* every file has its old bytes or every file has its new ones. For `Content.ggpk`, this holds after Repair.
@@ -77,5 +78,7 @@ A file with bytes that PoeRedux did not write counts as replaced by the game tod
 - WI-7, WI-8: an old bundle that cannot be deleted no longer makes a finished run an error.
 - The new originals and the backup list are flushed to the drive before the index changes, and the new index before a Restore deletes the backup. Before, a power cut could leave a patched game without its originals.
 - After a save that failed, the backup list always keeps the hash of what the game holds. Before, an unchanged file or a second failure could drop it, and the app then called the game damaged.
+
+**Added** on 2026-12-26: WI-9. The journal was only found by the path of the game, so a game that was moved after a power cut stayed half written, with the file that finishes it still on the PC. After the repair, the moved game also takes its backup over at once.
 
 **Relation.** `unknown-bytes` is still needed: it also covers damage that has another cause. `apply-preflight` stops a run on a full drive before it starts, and must count the room for the second index.
