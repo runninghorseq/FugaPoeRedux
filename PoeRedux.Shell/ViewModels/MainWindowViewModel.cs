@@ -1812,6 +1812,7 @@ public partial class MainWindowViewModel : ObservableObject
     private async Task RunAsync(RunLog log, Func<IProgress<PatchProgress>, Task<Notice>> work, bool stoppable = false, bool keepFound = false)
     {
         BeginRun(stoppable);
+        using var asked = Stopping.Register(() => log.Line("asked to stop")); // how long it took from here is in the log
         IsBusy = true;
         AsksForError = false; // its answer is about the files from before this run
         var game = Game;
@@ -1836,7 +1837,7 @@ public partial class MainWindowViewModel : ObservableObject
         Stage = T("Reading index…");
         ProgressIsIndeterminate = true;
         Progress = 0;
-        var progress = log.Stages(new Progress<PatchProgress>(ShowProgress));
+        var progress = log.Stages(new SpacedProgress(new Progress<PatchProgress>(ShowProgress), TimeSpan.FromMilliseconds(50)));
         try
         {
             await _replacedCheck; // it has the game file open

@@ -7,7 +7,7 @@
   "source": "Gap analysis 2026-12-22, confirmed by a run",
   "spec": "docs/product/parts/04-around-the-game-file.md",
   "verify": "On Windows: OW-1 to OW-4, with the window minimized, during a run and after ending the process.",
-  "evidence": "Partial. 2026-12-23, Windows 11: OneWindowTests (8) pass, among 421 tests. With the real window of a Debug build and --data: a second start ended within 0.5 s and showed the first, also from minimized and from maximized then minimized; with the first suspended, the message came after 3.2 s; after killing it, a new window opened. Not done: a second start during an Apply, and the release exe, which would use the real %LOCALAPPDATA%\\PoeRedux.",
+  "evidence": "Partial. 2026-12-23, Windows 11: OneWindowTests (8) pass, among 421 tests. With the real window of a Debug build and --data: a second start ended within 0.5 s and showed the first, also from minimized and from maximized then minimized; with the first suspended, the message came after 3.2 s; after killing it, a new window opened. 2026-12-26, GitHub (Windows), 85859df, release exe on a generated game: a second start during an Apply ends, and the Apply finishes (UC-8). Not done: the same with a real game.",
   "notes": "A second start shows the open window and ends (`OneWindow`, `MainWindow.BringToFront`). The Debug option `--data <folder>` opens the app without the user's own settings (`Debugging/DataFolder.cs`).",
-  "open": "`one-window` with the release exe during an Apply on a copy of a game: start it a second time. The run must go on. A second start without a run is tested on every push (`start-release`)."
+  "open": "`one-window` with the release exe during an Apply on a copy of a real game: start it a second time. The run must go on. On a generated game this is tested on every push (`clicked-runs`)."
 }

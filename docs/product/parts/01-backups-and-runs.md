@@ -137,6 +137,7 @@
 - **CA-3** While the index is saved, Cancel is off: stopping there could damage it.
 - **CA-4** Closing the window during a run asks "Stop and close?" Where CA-3 applies, it says to wait instead.
 - **CA-5** The result says "Stopped. No game file was changed."
+- **CA-6** The window shows progress at most 20 times a second, so that a click on Cancel does not wait behind the reports of a large game.
 
 **Accepted when**
 - *Given* a run in each stage before saving, *when* it is cancelled, *then* every file under `Bundles2` is unchanged and the next Apply works.
