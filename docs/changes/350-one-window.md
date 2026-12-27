@@ -1,1 +1,0 @@
-- **One window**: Starting PoeRedux again brings the open window to the front, so two copies no longer overwrite each other's choices.

@@ -1,1 +1,0 @@
-- **Faster lists**: Color Mods, Unique Items and the icons are read from the game file together, so the second panel you open is ready sooner. After an Apply the old list stays until the new one is there.

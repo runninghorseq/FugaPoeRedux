@@ -1,1 +1,0 @@
-- **Icons after an update**: If the game updates while PoeRedux is open, the icon picker shows the new icons without a restart. An icon you chose that is gone stays chosen and says so.
