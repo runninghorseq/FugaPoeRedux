@@ -361,6 +361,9 @@ public sealed class BackupStore
         return _entries.Count == 0 && PatchIndex.UsesOurBundles(index) ? InstallState.MaybePatched : InstallState.Known;
     }
 
+    /// <summary>Whether the game that <paramref name="index"/> belongs to holds the patches of this backup.</summary>
+    internal bool IsIn(LibBundle3.Index index) => (Id is not null && InstallMark.Read(index)?.Backup == Id) || WroteTo(index);
+
     private static IEnumerable<string?> AllIds() => Enum.GetValues<PoeGame>().SelectMany(g => ReadAll(g, out _)).Select(s => s.Id);
 
     /// <summary>Refuses work on an install whose originals this account does not have.</summary>

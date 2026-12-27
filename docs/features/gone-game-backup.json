@@ -1,0 +1,13 @@
+{
+  "area": "core",
+  "name": "Delete the backup of a deleted game",
+  "files": ["PoeRedux.Core/Services/Removal.cs", "PoeRedux.Shell/ViewModels/MainWindowViewModel.cs"],
+  "status": "unverified",
+  "priority": "next",
+  "source": "The roadmap's ideas without an owner, and the text that told players to delete PoeRedux's folder",
+  "spec": "docs/product/parts/02-choosing-patches-a-new-league-and-leaving.md",
+  "verify": "Tests for GG-1 to GG-4 with a deleted, a moved and a damaged game and a drive that is away. Then on Windows with a copy of a game that is deleted, and one on a USB drive that is taken out.",
+  "evidence": "Partial. 2026-12-27, macOS: RemovalTests pass for GG-1 to GG-4, also on a generated Content.ggpk. The question was drawn and viewed. Not tried on Windows or with a real game.",
+  "notes": "`Removal.Installs` looks for a game that moved, which reads the index of each candidate; `PatchedInstall.IsGone` decides what is offered, and `DeleteGone` asks it again. The render id is `@remove`.",
+  "open": "`gone-game-backup` on Windows: a real drive that is taken out, and one whose letter changed."
+}

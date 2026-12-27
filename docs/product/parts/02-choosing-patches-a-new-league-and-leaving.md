@@ -17,6 +17,7 @@ Six more gaps, found on 2026-12-22 by following a player from the first start to
 | **Built** | `nothing-chosen` | S |
 | **Built** | `bulk-select` | M |
 | **Built** | `leave-clean` | S |
+| **Built** | `gone-game-backup` | S |
 | **Later** | `new-lines` | M |
 | **Replaced** by `quick-presets` | `starter-set` | S |
 
@@ -89,9 +90,29 @@ The first two are small, need no game to test, and occur together: "All on" for 
 - *Given* two patched installs, *when* both restore, *then* both hold their originals and the folder is gone.
 - *Given* one install that is open in the game, *when* the user removes, *then* the other is restored and nothing of the open one is deleted.
 
-**Built** on 2026-12-23, in the menu "…" beside Minimize. Only files that PoeRedux makes are deleted: with a file of the player in it, the folder stays. A game whose file is not found counts as not restored, so after deleting a game its backup has to be deleted by hand. The lock file of the running app and the empty folder go when the window has closed.
+**Built** on 2026-12-23, in the menu "…" beside Minimize. Only files that PoeRedux makes are deleted: with a file of the player in it, the folder stays. A game whose file is not found counts as not restored; since 2026-12-27 `gone-game-backup` asks about it. The lock file of the running app and the empty folder go when the window has closed.
 
 **Depends on** `backup-per-install` for LC-2 and LC-3.
+
+### `gone-game-backup`: delete the backup of a deleted game
+
+**As** a player who deleted a game that was still patched, **I want** its backup gone, **so that** it does not take gigabytes for nothing.
+
+**The problem.** Remove PoeRedux's files stopped at such a game and said to delete PoeRedux's folder by hand. That folder also has the backups of the other games.
+
+**Rules**
+- **GG-1** A backup whose game file is gone is first looked for: at the chosen file, at the last ones chosen, and in the same folder on every other drive. A game that holds its patches is restored like the others. One that cannot be read may be it, so the backup stays.
+- **GG-2** Without a match, the game counts as deleted only if its drive is there. If the drive is away, or the backup does not say where the game was, the backup stays and the app says what to do.
+- **GG-3** After the other games are restored, one question lists the games that are gone, with their folders and the size of the backups. "Keep them" is the safe choice. After a yes, each game file is looked for once more, and the archives go before the list.
+- **GG-4** Nothing is deleted without that question, and nobody is told to delete PoeRedux's folder by hand.
+
+**Accepted when**
+- *Given* one patched install and one that was deleted, *when* the player removes and says yes, *then* the first holds its originals and no backup is left.
+- *Given* a drive that is not connected, *then* its backup is not offered.
+
+**Limit.** The app cannot tell a moved game from a deleted one if it was never chosen at its new place, nor see that another drive has the old letter now. The question says what to do then.
+
+**Built** on 2026-12-27, in `Removal` and `RestoreAllAsync`.
 
 ### `new-lines`: point to what a league added
 

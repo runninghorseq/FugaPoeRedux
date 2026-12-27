@@ -864,6 +864,8 @@ internal static class RenderMode
                             foreach (var (part, question) in new[]
                             {
                                 ("restore", new ConfirmDialog(T("Remove PoeRedux's files?"), MainWindowViewModel.RemoveQuestion(patched), T("Restore the originals"), T("Cancel"))),
+                                ("gone", new ConfirmDialog(T("Delete the backups of these games?"), MainWindowViewModel.GoneQuestion(
+                                    [.. patched.Select(p => p with { Path = null, OldPath = p.Path, Bytes = p.Files * 40_000L })]), T("Delete these backups"), T("Keep them"))),
                                 ("delete", new ConfirmDialog(T("Delete PoeRedux's files?"),
                                     MainWindowViewModel.DeleteFilesQuestion(@"C:\Users\Ann\AppData\Local\PoeRedux", @"C:\Users\Ann\Downloads\PoeRedux.exe", ["Apply PoE 1 patches", "Apply PoE 2 patches"]), T("Delete them"), T("Keep them"))),
                             })
