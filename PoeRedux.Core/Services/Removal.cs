@@ -73,11 +73,14 @@ public static class Removal
     /// else stays, and its folder with it. Returns the files that could not be deleted.
     /// </summary>
     /// <exception cref="InvalidOperationException">An install still needs its backup. Nothing was deleted.</exception>
+    /// <exception cref="UnfinishedRunException">A game still has to be repaired. Nothing was deleted.</exception>
     public static IReadOnlyList<string> DeleteFiles()
     {
         var games = Enum.GetValues<PoeGame>();
         if (games.Any(g => BackupStore.All(g).Count > 0))
             throw new InvalidOperationException("A game still needs its backup.");
+        if (UnfinishedRun.IsAnyBegun())
+            throw new UnfinishedRunException();
 
         var left = new List<string>();
         foreach (var game in games)
@@ -89,6 +92,7 @@ public static class Removal
                     DeleteIfEmpty(folder);
             }
         }
+        Delete(BackupStore.BackupDirectory, UnfinishedRun.Journals, left);
         DeleteIfEmpty(BackupStore.BackupDirectory);
         Delete(RunLog.LogDirectory, "*.log", left);
         Delete(RunLog.LogDirectory, "crash.unread", left);

@@ -54,7 +54,7 @@ public static class UnfinishedRun
     {
         if (!Directory.Exists(BackupStore.BackupDirectory))
             return null;
-        foreach (var journal in Directory.GetFiles(BackupStore.BackupDirectory, "unfinished-*.bin"))
+        foreach (var journal in Directory.GetFiles(BackupStore.BackupDirectory, Journals))
         {
             try
             {
@@ -64,6 +64,24 @@ public static class UnfinishedRun
             catch (Exception e) when (e is IOException or UnauthorizedAccessException) { /* a run on another game writes it now */ }
         }
         return null;
+    }
+
+    /// <summary>The journals of all games, also those that a finished or moved game left behind.</summary>
+    internal const string Journals = "unfinished-*.bin";
+
+    /// <summary>Whether a game that is there holds only a part of its last run, so that it does not work without its journal.</summary>
+    /// <exception cref="IOException">A journal or its game cannot be read, so that is not known.</exception>
+    internal static bool IsAnyBegun()
+    {
+        if (!Directory.Exists(BackupStore.BackupDirectory))
+            return false;
+        foreach (var journal in Directory.GetFiles(BackupStore.BackupDirectory, Journals))
+        {
+            var game = "";
+            if (Read(journal, name => File.Exists(game = name)) is { } run && run.StateIn(game) == RunState.Begun)
+                return true;
+        }
+        return false;
     }
 
     private static bool IsNameOf(string name, string path) => name.Equals(Path.GetFullPath(path), StringComparison.OrdinalIgnoreCase);
