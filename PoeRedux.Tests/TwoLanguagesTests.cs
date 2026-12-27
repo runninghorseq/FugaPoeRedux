@@ -233,6 +233,15 @@ public sealed partial class TwoLanguagesTests : IDisposable
     }
 
     [Fact]
+    public void Verify_the_game_files_has_one_translation() // VI-1: the launchers have one name for it too
+    {
+        var texts = Vietnamese.Texts.Where(t => t.Key.Contains("verify", StringComparison.OrdinalIgnoreCase)).ToList();
+
+        Assert.NotEmpty(texts);
+        Assert.Empty(texts.Where(t => !t.Value.Contains("kiểm tra", StringComparison.OrdinalIgnoreCase)).Select(t => t.Key));
+    }
+
+    [Fact]
     public void No_text_is_translated_twice() // LG-7: the later one would win without a word
     {
         var lines = File.ReadLines(Path.Combine(Root(), "PoeRedux.Core", "Services", "Vietnamese.cs"));
