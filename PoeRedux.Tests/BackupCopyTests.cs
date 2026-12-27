@@ -479,6 +479,26 @@ public class BackupCopyTests
     }
 
     [Fact]
+    public async Task The_first_account_sees_that_the_other_one_restored() // PE-8
+    {
+        SynchronizationContext.SetSynchronizationContext(new OneAtATime());
+        using var game = new TestGame(Files());
+        var (folder, copy, first) = (Folder, Copy, BackupStore.BackupDirectory);
+        game.Apply(Append("1", A, B));
+        Save(game);
+        NewWindows();
+        Use(game);
+        game.Restore();
+        BackupStore.BackupDirectory = first;
+        var window = await Window(game, folder, copy);
+
+        Assert.Equal(("idle", "Game files untouched"), (window.StatusKind, window.StatusText));
+        Assert.False(window.RestoreCommand.CanExecute(null));
+        Assert.Empty(Backups());
+        Assert.Empty(AppSettings.Load().For(PoeGame.PoE1).Applied!.Ids);
+    }
+
+    [Fact]
     public void Lost_files_are_told() // BG-5
     {
         var notice = MainWindowViewModel.UsedCopyNotice(new UsedCopy(50, 3));

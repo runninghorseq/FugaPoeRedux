@@ -1006,6 +1006,51 @@ public sealed class BackupStore
     internal bool IsDone(LibBundle3.Index index) => _entries.Count > 0 && !_entries.Any(e => e.Value.IsPatched
         || (index.TryGetFile(e.Key, out var record) && PatchIndex.IsPatchedFile(record)));
 
+    /// <summary>
+    /// Whether another Windows account restored the game with a copy of this backup (PE-8). The mark alone does not tell: a version
+    /// from before there were marks patches a restored game and leaves it. So every file must hold its original, which is read once,
+    /// because the backup goes away then.
+    /// </summary>
+    internal bool IsRestoredElsewhere(LibBundle3.Index index)
+    {
+        if (PatchedCount + LostCount == 0 || InstallMark.Read(index) is not { Backup: null })
+            return false;
+        var files = new List<(string? Original, LibBundle3.Records.FileRecord Record)>();
+        foreach (var (path, entry) in _entries)
+        {
+            if (path == InstallMark.Path)
+                continue;
+            if (!index.TryGetFile(path, out var record))
+            {
+                if (entry.Created)
+                    continue;
+                return false;
+            }
+            if (entry.Created || entry.Original is null)
+                return false;
+            if (PatchIndex.IsPatchedFile(record))
+                files.Add((entry.Original, record));
+        }
+        bool HoldsOriginal(int i, ReadOnlySpan<byte> bytes) => Hash(bytes) == files[i].Original;
+        try
+        {
+            // A game that is still patched mostly shows it in the first file, without reading the others at each start.
+            if (files.Count > 0 && !HoldsOriginal(0, files[0].Record.Read().Span))
+                return false;
+            var others = 0;
+            PatchRunner.ReadFiles(files.ConvertAll(f => f.Record), (i, bytes) =>
+            {
+                if (!HoldsOriginal(i, bytes))
+                    Interlocked.Increment(ref others);
+            });
+            return others == 0;
+        }
+        catch (Exception)
+        {
+            return false; // what cannot be read may still need its original
+        }
+    }
+
     /// <summary>Deletes every archive and the list of this backup. Other installs keep theirs.</summary>
     public void Delete() => DeleteFiles(keepList: false);
 
