@@ -92,7 +92,7 @@ public class ColorMods : IPatch, IPatchSettings, IGameChoices
     private static List<string> KeysIn(byte[] content)
     {
         var keys = new List<string>();
-        var text = Encoding.Unicode.GetString(content).AsSpan();
+        var text = Utf16.Text(content).AsSpan();
         var isStats = false;
         foreach (var range in text.Split("\r\n"))
         {
