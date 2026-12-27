@@ -27,7 +27,7 @@ public partial class MainWindowViewModel
     [ObservableProperty]
     public partial bool OffersCancel { get; set; }
 
-    /// <summary>Whether the run can still be stopped: not while the index is saved (CA-3).</summary>
+    /// <summary>Whether the run can still be stopped: not once the backup has its new originals (CA-3).</summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(CancelTip))]
     public partial bool CanCancel { get; set; }
@@ -52,7 +52,7 @@ public partial class MainWindowViewModel
     // Whether progress is shown. After Cancel the bar says "Stopping…", unless it came too late.
     private bool GoesOn(PatchStage stage)
     {
-        if (stage == PatchStage.Saving)
+        if (stage is PatchStage.Listing or PatchStage.Saving)
         {
             CanCancel = false;
             return true;

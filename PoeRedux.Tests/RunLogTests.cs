@@ -50,7 +50,7 @@ public sealed class RunLogTests : IDisposable
             Assert.Throws<CrashException>(() => game.Apply(log.Stages(new CrashAt(PatchStage.Saving)), Append("1", A, B)));
 
         var stages = Newest("apply").Split('\n').Where(l => l.Contains(" stage: ")).Select(l => l[(l.IndexOf(" stage: ", StringComparison.Ordinal) + 8)..].Trim());
-        Assert.Equal(["looking for the files to change", "checking 2 files", "writing 2 files", "saving the index"], stages);
+        Assert.Equal(["looking for the files to change", "checking 2 files", "writing 2 files", "saving the backup list", "saving the index"], stages);
         Assert.EndsWith("saving the index", Newest("apply").TrimEnd());
     }
 
