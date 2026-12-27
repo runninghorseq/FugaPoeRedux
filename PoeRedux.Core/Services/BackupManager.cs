@@ -700,6 +700,18 @@ public sealed class BackupStore
         return int.TryParse(number, NumberStyles.None, CultureInfo.InvariantCulture, out var n) && n > 1 ? n : 0;
     }
 
+    /// <summary>What a <see cref="BackupCopy"/> needs to know besides the files.</summary>
+    internal BackupCopyList ToCopyList() =>
+        new() { Game = Game, Id = Id, GameBundles = GameBundles, LastAppliedUtc = LastApplied?.ToString("O", CultureInfo.InvariantCulture) };
+
+    /// <summary>Makes this empty backup the one that <paramref name="list"/> is a copy of. It is not saved.</summary>
+    internal void TakeCopy(BackupCopyList list, Dictionary<string, BackupEntry> entries)
+    {
+        (Id, GameBundles, LastApplied) = (list.Id, list.GameBundles, ReadDate(list.LastAppliedUtc));
+        foreach (var (path, entry) in entries)
+            _entries[path] = entry;
+    }
+
     public BackupEntry? Find(string path) => _entries.GetValueOrDefault(path);
 
     /// <summary>
@@ -1050,6 +1062,7 @@ internal sealed class BackupManifest
 [JsonSourceGenerationOptions(WriteIndented = true, PropertyNamingPolicy = JsonKnownNamingPolicy.CamelCase,
     DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull)]
 [JsonSerializable(typeof(BackupManifest), TypeInfoPropertyName = "Manifest")]
+[JsonSerializable(typeof(BackupCopyList), TypeInfoPropertyName = "CopyList")]
 [JsonSerializable(typeof(string))]
 [JsonSerializable(typeof(Dictionary<string, string[]>), TypeInfoPropertyName = "PatchedBy")]
 internal sealed partial class BackupJson : JsonSerializerContext;

@@ -36,6 +36,12 @@ public interface IWindowServices
     /// <summary>Shows what ran, with the log of each run.</summary>
     Task ShowLogsAsync(LogsViewModel logs) => Task.CompletedTask;
 
+    /// <summary>Asks where to save a copy of the backup (BG-1).</summary>
+    Task<string?> PlaceForCopyAsync(string suggestedName) => Task.FromResult<string?>(null);
+
+    /// <summary>Asks for a copy of the backup (BG-2).</summary>
+    Task<string?> PickCopyAsync() => Task.FromResult<string?>(null);
+
     /// <summary>Shows the profiles of the game (PF-1).</summary>
     Task ShowProfilesAsync(ProfilesViewModel profiles) => Task.CompletedTask;
 }
@@ -60,6 +66,8 @@ public enum StatusOffer
     Stop,
     /// <summary>Finishes what the last run was writing when it stopped, and a report when it ended with an error.</summary>
     Repair,
+    /// <summary>A copy of the backup, for a game that is patched without one here. It stays after a copy that did not fit.</summary>
+    UseCopy,
     /// <summary>A report, and for a missing or blocked Oodle also the way to solve it.</summary>
     Report,
     /// <summary>Removes the read-only attribute from the game files and runs again.</summary>
@@ -216,14 +224,14 @@ public partial class MainWindowViewModel : ObservableObject
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(PathProblem), nameof(ApplyProblem), nameof(BackupText), nameof(StatusText), nameof(ShownStatus))]
-    [NotifyCanExecuteChangedFor(nameof(ApplyCommand), nameof(RestoreCommand), nameof(RepairCommand), nameof(LeaveItCommand))]
+    [NotifyCanExecuteChangedFor(nameof(ApplyCommand), nameof(RestoreCommand), nameof(RepairCommand), nameof(LeaveItCommand), nameof(SaveCopyCommand), nameof(UseCopyCommand))]
     public partial string GamePath { get; set; } = "";
 
     [ObservableProperty]
     public partial PatchItemViewModel? Current { get; set; }
 
     [ObservableProperty]
-    [NotifyCanExecuteChangedFor(nameof(ApplyCommand), nameof(RestoreCommand), nameof(LeaveItCommand), nameof(DeleteBackupCommand), nameof(CheckBackupCommand), nameof(BrowseCommand), nameof(RemoveFilesCommand), nameof(ReportCommand), nameof(UpdateCommand), nameof(CheckVersionCommand), nameof(ShowLogsCommand), nameof(CreateShortcutCommand), nameof(CopyChoicesCommand), nameof(UndoCopyCommand), nameof(ShowProfilesCommand), nameof(RepairCommand))]
+    [NotifyCanExecuteChangedFor(nameof(ApplyCommand), nameof(RestoreCommand), nameof(LeaveItCommand), nameof(DeleteBackupCommand), nameof(CheckBackupCommand), nameof(BrowseCommand), nameof(RemoveFilesCommand), nameof(ReportCommand), nameof(UpdateCommand), nameof(CheckVersionCommand), nameof(ShowLogsCommand), nameof(CreateShortcutCommand), nameof(CopyChoicesCommand), nameof(UndoCopyCommand), nameof(ShowProfilesCommand), nameof(RepairCommand), nameof(SaveCopyCommand), nameof(UseCopyCommand))]
     [NotifyPropertyChangedFor(nameof(IsIdle), nameof(CanChoose), nameof(StatusText), nameof(StatusKind), nameof(ShownStatus), nameof(HasDetails), nameof(CanReport), nameof(AsksAboutReplaced), nameof(OffersReleases), nameof(OffersUpdate), nameof(OffersCopyUndo), nameof(OffersRepair))]
     public partial bool IsBusy { get; set; }
 
@@ -236,7 +244,7 @@ public partial class MainWindowViewModel : ObservableObject
     [ObservableProperty, NotifyPropertyChangedFor(nameof(StatusText), nameof(StatusKind), nameof(CanReport), nameof(ShownStatus), nameof(HasDetails), nameof(AsksAboutReplaced), nameof(OffersReleases), nameof(OffersUpdate), nameof(OffersCopyUndo), nameof(DetailsText))] public partial Notice? Notice { get; set; }
 
     [ObservableProperty]
-    [NotifyCanExecuteChangedFor(nameof(RestoreCommand), nameof(RepairCommand), nameof(LeaveItCommand), nameof(DeleteBackupCommand), nameof(CheckBackupCommand))]
+    [NotifyCanExecuteChangedFor(nameof(RestoreCommand), nameof(RepairCommand), nameof(LeaveItCommand), nameof(DeleteBackupCommand), nameof(CheckBackupCommand), nameof(SaveCopyCommand), nameof(UseCopyCommand))]
     [NotifyPropertyChangedFor(nameof(BackupText), nameof(HasBackup), nameof(StatusText), nameof(StatusKind), nameof(ShownStatus), nameof(DetailsText), nameof(WrongGameText), nameof(SwitchText), nameof(ApplyProblem))]
     public partial int PatchedFiles { get; set; }
 
@@ -245,6 +253,7 @@ public partial class MainWindowViewModel : ObservableObject
 
     /// <summary>Patched files whose originals are gone, after Delete backup.</summary>
     [ObservableProperty]
+    [NotifyCanExecuteChangedFor(nameof(UseCopyCommand))]
     [NotifyPropertyChangedFor(nameof(BackupText), nameof(StatusText), nameof(StatusKind), nameof(ShownStatus), nameof(DetailsText))]
     public partial int LostFiles { get; set; }
 
@@ -375,6 +384,7 @@ public partial class MainWindowViewModel : ObservableObject
         : IsBusy ? StatusOffer.None
         : OffersClearReadOnly ? StatusOffer.ReadOnly
         : OffersRepair && !ShowsSetup ? StatusOffer.Repair
+        : OffersCopy && !ShowsSetup ? StatusOffer.UseCopy
         : CanReport ? StatusOffer.Report
         : ShowsSetup ? StatusOffer.None
         : AsksAboutReplaced ? StatusOffer.Replaced
@@ -534,7 +544,7 @@ public partial class MainWindowViewModel : ObservableObject
 
     // They depend on most of the window's state.
     private static readonly string[] FollowEveryChange =
-        [nameof(ApplyTip), nameof(TryTip), nameof(RestoreTip), nameof(DeleteTip), nameof(CheckTip), nameof(ReportTip), nameof(RemoveTip), nameof(VersionTip), nameof(LogsTip), nameof(ShortcutText), nameof(ShortcutTip), nameof(ProfilesTip), nameof(OffersCrashLog), nameof(Offer),
+        [nameof(ApplyTip), nameof(TryTip), nameof(RestoreTip), nameof(DeleteTip), nameof(CheckTip), nameof(SaveCopyTip), nameof(ReportTip), nameof(RemoveTip), nameof(VersionTip), nameof(LogsTip), nameof(ShortcutText), nameof(ShortcutTip), nameof(ProfilesTip), nameof(OffersCrashLog), nameof(Offer),
             nameof(OffersSearch), nameof(OffersHelp), nameof(OffersStart), nameof(OffersRoundStart), nameof(StartText), nameof(SpokenStatus),
             nameof(ShowsSetup), nameof(ShowsSetupProblem), nameof(ShowsGameStep), nameof(ShowsFileStep), nameof(ShowsGameSwitch), nameof(OffersLookAround),
             nameof(FileStepText), nameof(SetupFoundText), nameof(SetupProblem), nameof(SetupSwitchText), nameof(LauncherText), nameof(PathText), nameof(PathTip)];
@@ -565,7 +575,7 @@ public partial class MainWindowViewModel : ObservableObject
     /// <summary>Whether the game is patched without a backup in this Windows account, once it was looked at.</summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(BackupText), nameof(StatusText), nameof(StatusKind), nameof(ShownStatus), nameof(DetailsText), nameof(ApplyProblem), nameof(OffersRepair), nameof(OffersCopyUndo))]
-    [NotifyCanExecuteChangedFor(nameof(ApplyCommand), nameof(RestoreCommand), nameof(RepairCommand), nameof(LeaveItCommand), nameof(DeleteBackupCommand))]
+    [NotifyCanExecuteChangedFor(nameof(ApplyCommand), nameof(RestoreCommand), nameof(RepairCommand), nameof(LeaveItCommand), nameof(DeleteBackupCommand), nameof(SaveCopyCommand), nameof(UseCopyCommand))]
     public partial InstallState State { get; set; }
 
     private DateTime _lookedAt;

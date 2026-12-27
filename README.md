@@ -78,7 +78,7 @@ Before a patch changes a game file for the first time, PoeRedux copies the origi
 
 Each install, such as Steam and the standalone client, has its own backup, so restoring one leaves the other as it is. A backup is found again after the game folder is moved.
 
-The backup is in your Windows account, and the game is not. Click **Restore original** before you install Windows again. If the game is patched and its backup is in another Windows account or gone, PoeRedux says so and does not patch it until it is restored there or its files are verified.
+The backup is in your Windows account, and the game is not. Click **Restore original** before you install Windows again, or choose **Save a copy of the backup…** in the menu **…** and keep that file on another drive. If the game is patched and its backup is in another Windows account or gone, PoeRedux says so and does not patch it until it is restored there or its files are verified. If you saved a copy, click **Use a copy…** at the bottom of the window and choose it: then **Restore original** works again. A copy fits only the install it was made for, and only until that is restored or the game is updated. Save a new one after each Apply: files that were patched after the copy was made cannot be restored from it.
 
 **Restore original** writes the originals back and deletes the backup. Each original is checked first: if one is damaged, its file stays patched, and PoeRedux asks you to verify the game files. If a game update replaced a file after PoeRedux changed it, that file is left as the update made it: its stored original belongs to the old game version.
 

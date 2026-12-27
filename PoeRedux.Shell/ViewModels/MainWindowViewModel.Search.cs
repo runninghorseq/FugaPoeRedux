@@ -84,6 +84,8 @@ public partial class MainWindowViewModel
         RestoreCommand.NotifyCanExecuteChanged();
         DeleteBackupCommand.NotifyCanExecuteChanged();
         CheckBackupCommand.NotifyCanExecuteChanged();
+        SaveCopyCommand.NotifyCanExecuteChanged();
+        UseCopyCommand.NotifyCanExecuteChanged();
         RemoveFilesCommand.NotifyCanExecuteChanged();
         BrowseCommand.NotifyCanExecuteChanged();
         CopyChoicesCommand.NotifyCanExecuteChanged();

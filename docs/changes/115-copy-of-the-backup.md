@@ -1,0 +1,1 @@
+- **A copy of the backup**: **Save a copy of the backup…** in the menu keeps the originals in one file. After a new Windows, **Use a copy…** brings the backup back, so that Restore original still works.
