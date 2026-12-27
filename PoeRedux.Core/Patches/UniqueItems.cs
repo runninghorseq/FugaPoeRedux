@@ -177,7 +177,7 @@ public sealed class UniqueItems(PoeGame game) : IPatch, IPatchSettings
         FileNode Require(string path) => GameTree.FindFile(root, path.ToLowerInvariant())
             ?? throw new InvalidDataException("The game has no " + path + ": verify the game files in your launcher.");
         var world = Require(World);
-        var script = Encoding.Unicode.GetString(plan.ReadOriginal(world.Record));
+        var script = Utf16.Text(plan.ReadOriginal(world.Record));
         if (script.Contains("ekDropMarker"))
             throw new InvalidDataException("Restore the EyesKiller unique patch before applying Unique Items.");
         if (!script.Contains("WorldItem { }") || !script.Contains("label_position") ||

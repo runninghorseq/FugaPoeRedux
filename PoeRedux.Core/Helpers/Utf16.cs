@@ -20,12 +20,17 @@ internal static class Utf16
     }
 
     /// <summary>
-    /// A transform that passes the text of a file to <paramref name="edit"/> and saves the result with a byte order mark.
+    /// The text of a file without its byte order mark, which would hide the start of the first line: it is no white space.
+    /// </summary>
+    public static string Text(ReadOnlySpan<byte> bytes) => Encoding.Unicode.GetString(bytes.StartsWith(Bom) ? bytes[Bom.Length..] : bytes);
+
+    /// <summary>
+    /// A transform that passes the <see cref="Text"/> of a file to <paramref name="edit"/> and saves the result with a byte order mark.
     /// Empty files, and files for which <paramref name="edit"/> returns <see langword="null"/>, stay as they are.
     /// </summary>
     public static FileTransform Edit(Func<string, string?> edit) => bytes =>
     {
-        var text = Encoding.Unicode.GetString(bytes);
+        var text = Text(bytes);
         return text.Length > 0 && edit(text) is { } result ? WithBom(result) : null;
     };
 }
