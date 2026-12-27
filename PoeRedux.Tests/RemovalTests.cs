@@ -173,17 +173,18 @@ public class RemovalTests
     }
 
     [Fact]
-    public async Task A_game_that_is_gone_keeps_its_backup() // LC-3
+    public async Task A_game_that_is_gone_keeps_its_backup_unless_the_player_says_so() // LC-3, GG-3
     {
         using var game = new TestGame(Files());
         UseAppFolder();
         game.Apply(Append("1", A));
-        var (window, player) = await Open(game, true, true);
+        var (window, player) = await Open(game, false);
         game.Move(); // the settings still have the old place
 
         await window.RemoveFilesCommand.ExecuteAsync(null);
 
         Assert.False(player.Closed);
+        Assert.Contains("PoeRedux did not find:", Assert.Single(player.Asked));
         Assert.Contains("Its game file was not found", window.StatusText);
         Assert.NotEmpty(Directory.GetFiles(BackupStore.BackupDirectory, "poe1.zip"));
 
@@ -201,13 +202,158 @@ public class RemovalTests
         using var other = Second();
         gone.Apply(Append("1", A));
         gone.Move();
-        var (window, player) = await Open(other, true, true);
+        var (window, player) = await Open(other, false);
 
         await window.RemoveFilesCommand.ExecuteAsync(null);
 
         Assert.False(player.Closed);
-        Assert.Contains("not the one this backup is from", window.StatusText);
+        Assert.Contains("Its game file was not found", window.StatusText);
         Assert.NotEmpty(Directory.GetFiles(BackupStore.BackupDirectory, "poe1.zip"));
+    }
+
+    [Fact]
+    public async Task The_backup_of_a_deleted_game_goes_after_a_question() // GG-1, GG-3
+    {
+        using var gone = new TestGame(Files());
+        UseAppFolder();
+        using var other = Second();
+        gone.Apply(Append("1", A));
+        other.Apply(Append("2", A));
+        var old = gone.IndexPath;
+        gone.Move();
+        var (window, player) = await Open(other, true, true, true);
+
+        await window.RemoveFilesCommand.ExecuteAsync(null);
+
+        Assert.Equal(3, player.Asked.Count);
+        Assert.DoesNotContain(Path.GetDirectoryName(old)! + ":", player.Asked[0]); // it cannot be restored
+        Assert.Contains(Path.GetDirectoryName(old)! + ": less than 1 MB", player.Asked[1]);
+        Assert.DoesNotContain(Path.GetDirectoryName(other.IndexPath)!, player.Asked[1]);
+        Assert.Contains(Removal.Folder, player.Asked[2]);
+        Assert.Equal("a", other.ReadText(A));
+        Assert.True(player.Closed);
+        Assert.False(Directory.Exists(BackupStore.BackupDirectory));
+    }
+
+    [Fact]
+    public async Task Deleting_one_backup_does_not_free_a_game_that_failed() // GG-3, LC-3
+    {
+        using var gone = new TestGame(Files());
+        UseAppFolder();
+        using var other = Second();
+        gone.Apply(Append("1", A));
+        other.Apply(Append("2", A));
+        gone.Move();
+        var whole = File.ReadAllBytes(other.IndexPath);
+        var (window, player) = await Open(other, true, true);
+        File.WriteAllBytes(other.IndexPath, new byte[100]);
+
+        await window.RemoveFilesCommand.ExecuteAsync(null);
+
+        Assert.Equal(2, player.Asked.Count);
+        Assert.False(window.IsRemoved || player.Closed);
+        Assert.StartsWith("Deleted 1 backup", window.StatusText);
+        Assert.True(File.Exists(AppSettings.FilePath));
+        File.WriteAllBytes(other.IndexPath, whole);
+        other.Restore();
+        Assert.Equal("a", other.ReadText(A));
+        Assert.Empty(BackupStore.All(PoeGame.PoE1));
+    }
+
+    [Fact]
+    public async Task The_backup_of_a_game_on_a_drive_that_is_away_is_not_offered() // GG-2
+    {
+        using var game = new TestGame(Files());
+        UseAppFolder();
+        game.Apply(Append("1", A));
+        var list = Path.Combine(BackupStore.BackupDirectory, "poe1.backup.json");
+        var json = System.Text.Json.Nodes.JsonNode.Parse(File.ReadAllText(list))!;
+        json["install"] = "QWERTYZXVB".Select(l => l + @":\Games\PoE\_.index.bin").First(p => !Removal.IsDriveThere(p));
+        File.WriteAllText(list, json.ToJsonString());
+        File.Move(game.IndexPath, game.IndexPath + ".away");
+        var (window, player) = await Open(game);
+
+        await window.RemoveFilesCommand.ExecuteAsync(null);
+
+        Assert.Empty(player.Asked);
+        Assert.False(player.Closed);
+        Assert.Contains("Its drive is not connected", window.StatusText);
+        Assert.NotEmpty(Directory.GetFiles(BackupStore.BackupDirectory, "poe1.zip"));
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task A_moved_game_among_the_last_ones_is_restored(bool damaged) // GG-1
+    {
+        using var moved = new TestGame(Files());
+        UseAppFolder();
+        using var other = Second();
+        moved.Apply(Append("1", A));
+        moved.Move();
+        var (window, player) = await Open(other, true, true);
+        var settings = AppSettings.Load();
+        settings.For(PoeGame.PoE1).Recent.Add(moved.IndexPath);
+        settings.Save();
+        window = new MainWindowViewModel(checkForUpdate: false, checkOodle: () => null) { Window = player };
+        await window.InstallCheck;
+        if (damaged) // then it cannot be told, so the backup may be needed
+            File.WriteAllBytes(moved.IndexPath, new byte[100]);
+
+        await window.RemoveFilesCommand.ExecuteAsync(null);
+
+        Assert.Contains(Path.GetDirectoryName(moved.IndexPath)!, player.Asked[0]);
+        Assert.DoesNotContain(player.Asked, a => a.Contains("did not find", StringComparison.Ordinal));
+        Assert.Equal(!damaged, player.Closed);
+        if (damaged)
+            Assert.NotEmpty(Directory.GetFiles(BackupStore.BackupDirectory, "poe1.zip"));
+        else
+            Assert.Equal("a", moved.ReadText(A));
+    }
+
+    [Fact]
+    public void A_game_that_is_back_keeps_its_backup() // GG-3: while the question was open
+    {
+        using var game = new TestGame(Files());
+        UseAppFolder();
+        game.Apply(Append("1", A));
+        File.Move(game.IndexPath, game.IndexPath + ".away");
+        var install = Assert.Single(Removal.Installs(new AppSettings()));
+        Assert.True(install.IsGone);
+        File.Move(game.IndexPath + ".away", game.IndexPath);
+
+        Assert.Throws<NotRestoredException>(() => Removal.DeleteGone(install));
+
+        game.Restore();
+        Assert.Equal("a", game.ReadText(A));
+    }
+
+    [Fact]
+    public void A_backup_that_is_in_use_still_says_whose_it_is() // GG-3
+    {
+        Assert.SkipUnless(OperatingSystem.IsWindows(), "Only Windows refuses to delete a file that is open.");
+        using var game = new TestGame(Files());
+        UseAppFolder();
+        game.Apply(Append("1", A));
+        File.Delete(game.IndexPath);
+        var install = Assert.Single(Removal.Installs(new AppSettings()));
+
+        using (new FileStream(Path.Combine(BackupStore.BackupDirectory, "poe1.zip"), FileMode.Open, FileAccess.Read, FileShare.Read))
+            Assert.Throws<NotRestoredException>(() => Removal.DeleteGone(install));
+
+        install = Assert.Single(Removal.Installs(new AppSettings()));
+        Assert.True(install.IsGone);
+        Removal.DeleteGone(install);
+        Assert.Empty(Removal.Installs(new AppSettings()));
+        Assert.Empty(Directory.GetFiles(BackupStore.BackupDirectory, "poe1.*"));
+    }
+
+    [Fact]
+    public void The_same_folder_is_looked_for_on_every_other_drive() // GG-1
+    {
+        Assert.Equal([@"C:\Games\PoE\Content.ggpk", @"E:\Games\PoE\Content.ggpk"], Removal.OnOtherDrives(@"d:\Games\PoE\Content.ggpk", [@"C:\", @"D:\", @"E:\"]));
+        Assert.Empty(Removal.OnOtherDrives(@"\\server\games\Content.ggpk", [@"C:\"]));
+        Assert.Empty(Removal.OnOtherDrives(null, [@"C:\"]));
     }
 
     [Fact]

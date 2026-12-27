@@ -107,7 +107,7 @@ Deleting `PoeRedux.exe` alone leaves the game patched and the backups on the dis
 1. Close the game, open the menu **…** at the top right and choose **Remove PoeRedux's files…**. PoeRedux restores every install it has a backup of, one after the other. Then it asks before it deletes `%LOCALAPPDATA%\PoeRedux` with your choices, settings and logs, and closes.
 2. Delete `PoeRedux.exe`.
 
-If an install cannot be restored, PoeRedux says why and deletes nothing more: its backup may still be needed.
+If an install cannot be restored, PoeRedux says why and deletes nothing more: its backup may still be needed. If you deleted a game that was still patched, PoeRedux asks whether its backup can go.
 
 To do it by hand, click **Restore original** for each game and each install first. Only then delete `%LOCALAPPDATA%\PoeRedux` and the exe.
 

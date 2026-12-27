@@ -1632,6 +1632,13 @@ public partial class MainWindowViewModel : ObservableObject
         + "\n\n" + T("Close the game first. Then PoeRedux asks before it deletes its own files.")
         + (installs.Any(i => i.Rebuilt) ? "\n\n" + RebuiltWarning : Phrase.Empty);
 
+    /// <summary>Asks whether games that were not found were deleted, so that nothing needs their backups any more (GG-3).</summary>
+    public static Phrase GoneQuestion(IReadOnlyList<PatchedInstall> gone) =>
+        T("PoeRedux did not find:") + "\n\n"
+        + Join("\n", gone.Select(i => $"\u2022 {i.Name}: " + SizeOf(i.Bytes)))
+        + "\n\n" + T("A game that you deleted does not need its backup any more.")
+        + "\n\n" + T("If you moved a game, or its drive has another letter now, keep the backup and choose the game file first. Without the backup, only your launcher can bring the originals back.");
+
     /// <summary>What is deleted, and what is not (LC-4, LC-5, LC-6).</summary>
     /// <param name="shortcuts">The names of the shortcuts on the desktop that PoeRedux made.</param>
     public static Phrase DeleteFilesQuestion(string folder, string? exe, IReadOnlyList<string> shortcuts) =>
@@ -1656,7 +1663,8 @@ public partial class MainWindowViewModel : ObservableObject
         }
         if (installs.Count > 0)
         {
-            if (!await Window.ConfirmAsync(T("Remove PoeRedux's files?"), RemoveQuestion(installs), T("Restore the originals"), T("Cancel")))
+            var found = installs.Where(i => i.Path is not null).ToList();
+            if (found.Count > 0 && !await Window.ConfirmAsync(T("Remove PoeRedux's files?"), RemoveQuestion(found), T("Restore the originals"), T("Cancel")))
                 return;
             var failed = new List<(Phrase, Phrase)>();
             using (var log = RunLog.Start("remove", "all"))
@@ -1688,19 +1696,44 @@ public partial class MainWindowViewModel : ObservableObject
     // One after the other. An install that fails keeps its backup and does not stop the others (LC-3).
     private async Task<Notice> RestoreAllAsync(RunLog log, IReadOnlyList<PatchedInstall> installs, List<(Phrase, Phrase)> failed, IProgress<PatchProgress> progress)
     {
-        foreach (var install in installs)
+        var (restored, deleted) = (0, 0);
+        // The others first: the question about games that are gone waits for the player.
+        var gone = installs.Where(i => i.IsGone).ToList();
+        foreach (var install in installs.Except(gone))
         {
-            log.Line($"install: {install.Game} {install.Path}, {install.Files} files");
+            log.Line($"install: {install.Game} {install.Path ?? install.OldPath}, {install.Files} files");
+            if (!await Try(install, () =>
+                {
+                    var result = Removal.Restore(install, progress, log.Line);
+                    log.Line($"result: restored {result.FilesRestored}, replaced by game {result.FilesReplacedByGame}");
+                }))
+                continue;
+            restored++;
+            Forget(install.Game, install.Path!);
+        }
+        if (gone.Count > 0)
+        {
+            var delete = await Window!.ConfirmAsync(gone.Count == 1 ? T("Delete the backup of this game?") : T("Delete the backups of these games?"), GoneQuestion(gone),
+                gone.Count == 1 ? T("Delete backup") : T("Delete these backups"), T("Keep them"));
+            foreach (var install in gone)
+            {
+                log.Line($"gone: {install.Game} {install.OldPath}, {install.Files} files, {install.Bytes} bytes, " + (delete ? "deleting its backup" : "kept"));
+                // Without a yes, Restore only says why it cannot.
+                if (!await Try(install, () => { if (delete) Removal.DeleteGone(install); else Removal.Restore(install); }))
+                    continue;
+                deleted++;
+                Forget(install.Game, install.OldPath!);
+            }
+        }
+        SaveSettings();
+        RefreshSearch();
+
+        async Task<bool> Try(PatchedInstall install, Action work)
+        {
             try
             {
-                var result = await Task.Run(() => Removal.Restore(install, progress, log.Line));
-                log.Line($"result: restored {result.FilesRestored}, replaced by game {result.FilesReplacedByGame}");
-                // Restore clears what was remembered (AS-5).
-                if (_settings.For(install.Game).Applied is { } applied && string.Equals(applied.Install, install.Path, StringComparison.OrdinalIgnoreCase))
-                    _settings.For(install.Game).Applied = AppliedState.Of(applied.Install, []);
-                // And a search has nothing more to try (FB-8).
-                if (_settings.For(install.Game).Search?.IsFor(install.Path!) == true)
-                    _settings.For(install.Game).Search = null;
+                await Task.Run(work);
+                return true;
             }
             catch (Exception e)
             {
@@ -1708,12 +1741,23 @@ public partial class MainWindowViewModel : ObservableObject
                 var why = e is InvalidOperationException ? Of(e) : ErrorNotice(e, install.Path ?? "").Text;
                 var text = $"{install.Name}: " + why.TrimPeriod();
                 failed.Add((text, text));
+                return false;
             }
         }
-        SaveSettings();
-        RefreshSearch();
-        var restored = installs.Count - failed.Count;
+
+        void Forget(PoeGame game, string path)
+        {
+            // Restore clears what was remembered (AS-5).
+            if (_settings.For(game).Applied is { } applied && string.Equals(applied.Install, path, StringComparison.OrdinalIgnoreCase))
+                _settings.For(game).Applied = AppliedState.Of(applied.Install, []);
+            // And a search has nothing more to try (FB-8).
+            if (_settings.For(game).Search?.IsFor(path) == true)
+                _settings.For(game).Search = null;
+        }
+
         var done = restored == 1 ? T("Restored 1 game") : T($"Restored {restored} games");
+        if (deleted > 0)
+            done = (restored == 0 ? Phrase.Empty : done + ". ") + (deleted == 1 ? T("Deleted 1 backup") : T($"Deleted {deleted} backups"));
         return failed.Count == 0 ? new Notice(NoticeKind.Success, done + ". " + T("PoeRedux's files are still there"))
             : Notice.Of(NoticeKind.Warning, done, done + ". " + T("Nothing else was deleted"), failed);
     }

@@ -10,7 +10,18 @@ namespace PoeRedux.Services;
 /// <param name="Rebuilt">The backup list was made again from the archives, so that a restore may put back older files (BR-3).</param>
 public sealed record PatchedInstall(PoeGame Game, string? Path, int Files, bool Rebuilt)
 {
-    public string Name => WrongGameException.ShortName(Game) + (Path is null ? "" : ", " + System.IO.Path.GetDirectoryName(Path));
+    /// <summary>Where the backup says the game file is, or null when it does not say.</summary>
+    public string? OldPath { get; init; }
+
+    /// <summary>What its originals take on the disk.</summary>
+    public long Bytes { get; init; }
+
+    /// <summary>Whether the game file is gone from a drive that is there, so that the game was probably deleted (GG-2).</summary>
+    public bool IsGone => Path is null && OldPath is { } old && !File.Exists(old) && Removal.IsDriveThere(old);
+
+    public string Name => WrongGameException.ShortName(Game)
+        // Not System.IO.Path: outside Windows, where the tests run too, it does not know a path with a drive.
+        + ((Path ?? OldPath) is { } file ? ", " + file[..Math.Max(0, file.LastIndexOfAny(['\\', '/']))] : "");
 }
 
 /// <summary>An install that could not be restored, so that nothing of it may be deleted.</summary>
@@ -32,18 +43,66 @@ public static class Removal
             var stores = BackupStore.All(game);
             foreach (var store in stores)
             {
-                var path = store.Install;
                 // A backup of an old version does not name its game, and a moved game is not where the backup says.
-                if (path is null || !File.Exists(path))
-                {
-                    var chosen = settings.For(game).Path;
-                    if (File.Exists(chosen) && !stores.Any(s => s.Install is not null && BackupStore.SameFile(s.Install, chosen)))
-                        path = Path.GetFullPath(chosen);
-                }
-                installs.Add(new PatchedInstall(game, path, store.Entries.Count(e => e.Value.IsPatched), store.Repair == BackupRepair.Rebuilt));
+                var path = store.Install is { } install && File.Exists(install) ? install : FindMoved(store, stores, settings.For(game));
+                installs.Add(new PatchedInstall(game, path, store.Entries.Count(e => e.Value.IsPatched), store.Repair == BackupRepair.Rebuilt)
+                    { OldPath = store.Install, Bytes = store.ArchiveBytes() });
             }
         }
         return installs;
+    }
+
+    // Where the game of a backup is now (GG-1), among the files that the player chose and the same folder on every other drive.
+    // One that cannot be read may be it, so it is returned when no other is: then its backup counts as needed.
+    private static string? FindMoved(BackupStore store, IReadOnlyList<BackupStore> stores, GameSettings settings)
+    {
+        string? unread = null;
+        var places = settings.Recent.Prepend(settings.Path).Concat(OnOtherDrives(store.Install, Drives()));
+        foreach (var place in places.Where(p => GameIndex.IsSupported(p) && File.Exists(p)).Select(Path.GetFullPath).Distinct(StringComparer.OrdinalIgnoreCase))
+        {
+            if (stores.Any(s => s.Install is not null && BackupStore.SameFile(s.Install, place)))
+                continue;
+            try
+            {
+                if (GameIndex.ReadOnly(place, store.IsIn))
+                    return place;
+            }
+            catch (Exception) { unread ??= place; }
+        }
+        return unread;
+    }
+
+    // A drive may have got another letter.
+    internal static IEnumerable<string> OnOtherDrives(string? file, IEnumerable<string> drives) =>
+        DriveOf(file) is { } drive ? drives.Where(d => !d.Equals(drive, StringComparison.OrdinalIgnoreCase)).Select(d => d + file![drive.Length..]) : [];
+
+    // "D:\", or null for a path without a letter.
+    private static string? DriveOf(string? file) => file is [var letter, ':', '\\' or '/', ..] && char.IsAsciiLetter(letter) ? letter + @":\" : null;
+
+    private static IEnumerable<string> Drives()
+    {
+        try { return OperatingSystem.IsWindows() ? [.. DriveInfo.GetDrives().Where(d => d.IsReady).Select(d => d.Name)] : []; }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { return []; }
+    }
+
+    internal static bool IsDriveThere(string file) => Directory.Exists(DriveOf(file) ?? Path.GetPathRoot(file));
+
+    /// <summary>
+    /// Deletes the backup of a game that is gone, after the player said that it was deleted (GG-3). The archives go before the list,
+    /// so that a backup that is only half deleted still says whose it is.
+    /// </summary>
+    /// <exception cref="NotRestoredException">The game may still need it, or a file is in use.</exception>
+    public static void DeleteGone(PatchedInstall install)
+    {
+        if (!install.IsGone) // it may have come back while the question was open
+            throw new NotRestoredException(T("Its game file is there again. Try again"));
+        if (BackupStore.All(install.Game).FirstOrDefault(s => s.Install is not null && BackupStore.SameFile(s.Install, install.OldPath!)) is not { } store)
+            return;
+        store.DeleteOriginals();
+        if (store.ArchiveBytes() == 0)
+            store.Delete();
+        if (BackupStore.All(install.Game).Any(s => s.Install is not null && BackupStore.SameFile(s.Install, install.OldPath!)))
+            throw new NotRestoredException(T("Its backup could not be deleted. Close other programs and try again"));
     }
 
     /// <summary>Restores one install, which also deletes its backup when all of it could be put back (LC-3).</summary>
@@ -51,7 +110,9 @@ public static class Removal
     public static PatchResult Restore(PatchedInstall install, IProgress<PatchProgress>? progress = null, Action<string>? log = null)
     {
         if (install.Path is not { } path || !File.Exists(path))
-            throw new NotRestoredException(T("Its game file was not found. If you deleted this game, delete PoeRedux's folder yourself"));
+            throw new NotRestoredException((install.Path ?? install.OldPath) is not { } file ? T("Its backup does not say where this game is. Choose its game file, then try again")
+                : IsDriveThere(file) ? T("Its game file was not found. If you moved the game, choose it at its new place, then try again")
+                : T("Its drive is not connected. Connect it, then try again"));
         var preflight = new Preflight(path, install.Game, restoring: true, log);
         preflight.BeforeOpening();
         return GameIndex.Use(path, parsePaths: false, index =>
