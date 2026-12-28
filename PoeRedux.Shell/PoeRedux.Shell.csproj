@@ -9,7 +9,7 @@
     <!-- The exe, its settings folder and the avares://PoeRedux resource paths keep the old name. -->
     <AssemblyName>PoeRedux</AssemblyName>
     <ApplicationIcon>..\icon.ico</ApplicationIcon>
-    <Version>1.2.5</Version>
+    <Version>1.2.6</Version>
     <AvaloniaUseCompiledBindingsByDefault>true</AvaloniaUseCompiledBindingsByDefault>
     <!-- For the generated code that talks to Windows (Taskbar.cs, Shortcut.cs). -->
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
