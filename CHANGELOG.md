@@ -2,6 +2,13 @@
 
 One section per version, newest first. The release takes the text of its version from here, and stops when there is none. Changes that are not released yet are in [docs/changes](docs/changes/README.md); `scripts/release.cs` puts them here for a release.
 
+## 1.2.6
+
+- **Updates**: PoeRedux looks for a new version on the update server and on GitHub, and offers the newer one.
+- **Updating from 1.2.5**: The **Update** button of version 1.2.5 opens the download page. Download the new file there and put it in the place of the old one; your choices and backups stay. Later versions update themselves again.
+- **Updates that did not start**: Clicking Update could fail, or close the app with an error, although the download was fine. This is fixed from this version on.
+- **Restored from another account**: When another Windows account restores the game with a copy of the backup, PoeRedux notices it here too and no longer says that the game is patched.
+
 ## 1.2.5
 
 - **New look**: PoeRedux now has the colors and the mark of FunGaming VN. "About PoeRedux…" in the menu names the original by Gineticus and shows its license. The program, your settings and your backups keep their names and places.
